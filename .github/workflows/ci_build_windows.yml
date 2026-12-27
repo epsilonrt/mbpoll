@@ -16,8 +16,10 @@ jobs:
     steps:
     - uses: actions/checkout@v4
 
+    # Fixed version: from 3.1.12 to 3.2.0, RTU does not work on Windows
+    # (https://github.com/stephane/libmodbus/issues/890)
     - name: Clone libmodbus
-      run: git clone https://github.com/stephane/libmodbus.git
+      run: git clone --depth 1 --branch v3.1.11 https://github.com/stephane/libmodbus.git
 
     - name: Configure CMake
       run: cmake -B build -DCMAKE_BUILD_TYPE=Release
