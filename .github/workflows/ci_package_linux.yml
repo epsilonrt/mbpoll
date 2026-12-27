@@ -87,8 +87,10 @@ jobs:
         docker run --rm --platform "$PLATFORM" -v "$GITHUB_WORKSPACE:/workspace" \
           mbpoll-build:latest $PREFIX .github/scripts/build-packages
 
+    # 'shell: bash' sets pipefail: without it, tee hides a failed check
     - name: Check packages
       id: pkg
+      shell: bash
       env:
         ARCH: ${{ matrix.arch }}
         TAG: ${{ github.ref_type == 'tag' && github.ref_name || '' }}
