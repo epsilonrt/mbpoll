@@ -82,7 +82,8 @@ else()
 endif()
 
 # Get version from git tags
-include(GitVersion)
+# Full path: piduino installs a module of the same name, which ignores lightweight tags
+include(${CMAKE_CURRENT_SOURCE_DIR}/cmake/GitVersion.cmake)
 GetGitVersion(MBPOLL_VERSION)
 WriteGitVersionFile(${CMAKE_CURRENT_BINARY_DIR}/version-git.h)
 set(MBPOLL_VERSION_STRING

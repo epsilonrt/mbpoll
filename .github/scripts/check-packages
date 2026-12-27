@@ -1,6 +1,7 @@
 #!/bin/bash
 # Check the Debian package of build/: check-packages arch [tag]
 # The package version is written on the last line.
+# No 'grep -q' after a pipe: it stops reading early and pipefail reports a failure
 set -euo pipefail
 arch=$1 tag=${2:-}
 fail() { echo "Error: $*" >&2; exit 1; }
@@ -24,15 +25,15 @@ dpkg-deb -x "$deb" "$tmp"
 bin=$tmp/usr/bin/mbpoll
 [ -x "$bin" ] || fail "/usr/bin/mbpoll is missing"
 # Version shown by mbpoll -V: 1.5-5 for the package 1.5.5
-strings "$bin" | grep -qxF "${version%.*}-${version##*.}" || fail "mbpoll does not show the version $version"
+strings "$bin" | grep -xF "${version%.*}-${version##*.}" >/dev/null || fail "mbpoll does not show the version $version"
 needs() { # library package
-  readelf -d "$bin" | grep -q "NEEDED.*\[$1\]" || fail "mbpoll is not linked to $1"
-  dpkg-deb -f "$deb" Depends | grep -q "$2 (" || fail "the package does not depend on $2"
+  readelf -d "$bin" | grep "NEEDED.*\[$1\]" >/dev/null || fail "mbpoll is not linked to $1"
+  dpkg-deb -f "$deb" Depends | grep "$2 (" >/dev/null || fail "the package does not depend on $2"
 }
 needs 'libmodbus\.so\.5' libmodbus5
 # CMake silently leaves out the RTS on GPIO when piduino is missing
 case $arch in arm*) needs 'libpiduino\.so\.0' libpiduino ;; esac
 if [ "$arch" = armhf ]; then
-  readelf -A "$bin" | grep -q 'Tag_CPU_arch: v6$' || fail "mbpoll does not run on ARMv6 (Raspberry Pi 1 and Zero)"
+  readelf -A "$bin" | grep 'Tag_CPU_arch: v6$' >/dev/null || fail "mbpoll does not run on ARMv6 (Raspberry Pi 1 and Zero)"
 fi
 echo "$version"
