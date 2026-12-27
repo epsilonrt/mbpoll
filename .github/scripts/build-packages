@@ -1,0 +1,12 @@
+#!/bin/sh
+# Build and test the Debian package in build/. Run in the image of .github/docker.
+set -e
+uname -m
+git config --global --add safe.directory '*'
+cmake -S . -B build -DCMAKE_BUILD_TYPE=Release -DCMAKE_INSTALL_PREFIX=/usr
+cmake --build build --parallel "$(nproc)"
+ctest --test-dir build --output-on-failure
+cd build
+cpack -G DEB
+# On ARM, libpiduino stops any program run on a machine that is not a supported board
+if [ "$(dpkg --print-architecture)" = amd64 ]; then ./bin/mbpoll -V; fi

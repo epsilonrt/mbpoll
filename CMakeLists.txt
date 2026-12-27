@@ -249,6 +249,9 @@ if(CPACK_GENERATOR STREQUAL "DEB")
   else()
     set(CPACK_DEBIAN_PACKAGE_DEPENDS "libmodbus5 (>= 3.1.7)")
   endif()
+  # Keeps the signing key of the APT repository up to date. Not a dependency: the
+  # package must stay installable without this repository.
+  set(CPACK_DEBIAN_PACKAGE_RECOMMENDS "piduino-archive-keyring")
   set(CPACK_DEBIAN_PACKAGE_SECTION "utils")
 endif()
 

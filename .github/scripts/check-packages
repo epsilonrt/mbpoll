@@ -1,0 +1,38 @@
+#!/bin/bash
+# Check the Debian package of build/: check-packages arch [tag]
+# The package version is written on the last line.
+set -euo pipefail
+arch=$1 tag=${2:-}
+fail() { echo "Error: $*" >&2; exit 1; }
+
+shopt -s nullglob
+debs=(build/*.deb)
+[ ${#debs[@]} = 1 ] || fail "one package expected in build/, found: ${debs[*]:-none}"
+deb=${debs[0]}
+version=$(dpkg-deb -f "$deb" Version)
+[ "$version" != 1.0.0 ] || fail "version 1.0.0 is the fallback used when git describe fails"
+# A release tag vX.Y.Z must give a package version X.Y.Z
+[ -z "$tag" ] || [ "$version" = "${tag#v}" ] || fail "tag $tag does not match package version $version"
+[ "$(basename "$deb")" = "mbpoll_${version}_$arch.deb" ] || fail "unexpected package name: $deb"
+[ "$(dpkg-deb -f "$deb" Package Architecture | tr '\n' ' ')" = "Package: mbpoll Architecture: $arch " ] ||
+  fail "$deb is not mbpoll for $arch"
+
+dpkg-deb --info "$deb"
+dpkg-deb --contents "$deb"
+tmp=$(mktemp -d); trap 'rm -rf "$tmp"' EXIT
+dpkg-deb -x "$deb" "$tmp"
+bin=$tmp/usr/bin/mbpoll
+[ -x "$bin" ] || fail "/usr/bin/mbpoll is missing"
+# Version shown by mbpoll -V: 1.5-5 for the package 1.5.5
+strings "$bin" | grep -qxF "${version%.*}-${version##*.}" || fail "mbpoll does not show the version $version"
+needs() { # library package
+  readelf -d "$bin" | grep -q "NEEDED.*\[$1\]" || fail "mbpoll is not linked to $1"
+  dpkg-deb -f "$deb" Depends | grep -q "$2 (" || fail "the package does not depend on $2"
+}
+needs 'libmodbus\.so\.5' libmodbus5
+# CMake silently leaves out the RTS on GPIO when piduino is missing
+case $arch in arm*) needs 'libpiduino\.so\.0' libpiduino ;; esac
+if [ "$arch" = armhf ]; then
+  readelf -A "$bin" | grep -q 'Tag_CPU_arch: v6$' || fail "mbpoll does not run on ARMv6 (Raspberry Pi 1 and Zero)"
+fi
+echo "$version"
