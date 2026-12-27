@@ -6,83 +6,140 @@ on:
     tags:
       - 'v*.*.*'
   pull_request:
-    branches: [ master, main ]
+    branches: [ master, main, dev ]
   workflow_dispatch:
 
+permissions:
+  contents: read
+
+# Cancel redundant runs of the same pull request
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
 jobs:
-  build-deb:
+  # Debian bookworm packages; armhf is built on Raspbian to run on every Raspberry Pi
+  package-linux:
+    name: package-linux (${{ matrix.arch }})
+    runs-on: ${{ matrix.runner }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - arch: amd64
+            runner: ubuntu-24.04
+            platform: linux/amd64
+            image: debian:bookworm
+          - arch: arm64
+            runner: ubuntu-24.04-arm
+            platform: linux/arm64
+            image: debian:bookworm
+          - arch: armhf
+            runner: ubuntu-24.04-arm
+            platform: linux/arm/v6
+            # Built by the workflow 'Raspbian build image' of epsilonrt/apt-repo
+            image: ghcr.io/epsilonrt/raspbian-build@sha256:9c1fb297a59355f6b8af964c0547e25f57b943ff72695b27c3ebe2399b18571f
+
+    steps:
+    # The full history (with tags) is required: the version comes from 'git describe'
+    - uses: actions/checkout@v4
+      with:
+        fetch-depth: 0
+
+    # Some of the arm64 runners do not run 32-bit ARM code natively: QEMU is used there
+    - name: Check that 32-bit ARM code runs natively
+      id: arm32
+      if: matrix.arch == 'armhf'
+      run: |
+        if docker run --rm --platform linux/arm/v6 busybox true; then
+          echo "native=true" >> "$GITHUB_OUTPUT"
+        else
+          echo "32-bit ARM code does not run natively on this runner, QEMU is used"
+          echo "native=false" >> "$GITHUB_OUTPUT"
+        fi
+
+    - name: Set up QEMU
+      if: matrix.arch == 'armhf' && steps.arm32.outputs.native != 'true'
+      uses: docker/setup-qemu-action@v3
+      with:
+        platforms: arm
+
+    - name: Set up Docker Buildx
+      uses: docker/setup-buildx-action@v3
+
+    - name: Build Docker image
+      uses: docker/build-push-action@v6
+      with:
+        context: .github/docker
+        platforms: ${{ matrix.platform }}
+        build-args: BASE_IMAGE=${{ matrix.image }}
+        tags: mbpoll-build:latest
+        load: true
+        cache-from: type=gha,scope=${{ matrix.arch }}
+        cache-to: type=gha,scope=${{ matrix.arch }},mode=max
+
+    # linux32 makes uname report a 32-bit ARM machine on a 64-bit kernel; QEMU does it itself
+    - name: Build and package
+      env:
+        PLATFORM: ${{ matrix.platform }}
+        PREFIX: ${{ steps.arm32.outputs.native == 'true' && 'linux32' || '' }}
+      run: |
+        docker run --rm --platform "$PLATFORM" -v "$GITHUB_WORKSPACE:/workspace" \
+          mbpoll-build:latest $PREFIX .github/scripts/build-packages
+
+    - name: Check packages
+      id: pkg
+      env:
+        ARCH: ${{ matrix.arch }}
+        TAG: ${{ github.ref_type == 'tag' && github.ref_name || '' }}
+      run: |
+        .github/scripts/check-packages "$ARCH" "$TAG" | tee check.log
+        echo "version=$(tail -n 1 check.log)" >> "$GITHUB_OUTPUT"
+
+    - name: Upload Debian packages artifact
+      uses: actions/upload-artifact@v4
+      with:
+        name: mbpoll_${{ steps.pkg.outputs.version }}_linux_${{ matrix.arch }}
+        path: build/*.deb
+        if-no-files-found: error
+
+  # Publish the packages in the GitHub release, only for a tag vX.Y.Z carried by master or main
+  publish-release:
+    name: publish-release
+    needs: package-linux
+    if: startsWith(github.ref, 'refs/tags/v')
     runs-on: ubuntu-latest
+    permissions:
+      contents: write
 
     steps:
     - uses: actions/checkout@v4
       with:
         fetch-depth: 0
 
-    - name: Install dependencies
-      run: |
-        sudo apt-get update
-        sudo apt-get install -y cmake pkg-config libmodbus-dev
-
-    - name: Configure CMake
-      run: cmake -B build -DCMAKE_BUILD_TYPE=Release
-
-    - name: Build
-      run: cmake --build build --config Release
-
-    - name: Run tests
-      run: ctest --test-dir build --build-config Release --output-on-failure
-
-    - name: Check binary
-      run: |
-        ./build/bin/mbpoll -V
-        ./build/bin/mbpoll -h || true
-
-    - name: Build Debian package
-      run: |
-        cd build
-        cpack -G DEB
-
-    - name: Get package info
-      id: pkg
-      run: |
-        shopt -s nullglob
-        deb_files=(build/*.deb)
-        if [ ${#deb_files[@]} -eq 0 ]; then
-          echo "Error: no .deb package found in build/ directory" >&2
-          exit 1
-        fi
-        DEB_FILE="${deb_files[0]}"
-        ARCH=$(dpkg --print-architecture)
-        VERSION=$(dpkg-deb -f "$DEB_FILE" Version)
-        echo "DEB_FILE=$DEB_FILE" >> "$GITHUB_OUTPUT"
-        echo "DEB_NAME=mbpoll_${VERSION}_linux_${ARCH}" >> "$GITHUB_OUTPUT"
-        dpkg-deb --info "$DEB_FILE"
-        echo "---"
-        dpkg-deb --contents "$DEB_FILE"
-
-    - name: Upload Debian package artifact
-      uses: actions/upload-artifact@v4
-      with:
-        name: ${{ steps.pkg.outputs.DEB_NAME }}
-        path: build/*.deb
-
     - name: Check tag is on master or main
-      if: startsWith(github.ref, 'refs/tags/v')
       id: check_branch
       run: |
-        BRANCHES=$(git branch -r --contains $GITHUB_SHA)
-        if echo "$BRANCHES" | grep -qE 'origin/master|origin/main'; then
-          echo "ON_MAIN=true" >> $GITHUB_OUTPUT
+        if git branch -r --contains "$GITHUB_SHA" | grep -qxE ' *origin/(master|main)'; then
+          echo "ON_MASTER=true" >> "$GITHUB_OUTPUT"
         else
-          echo "Tag is not on master/main, skipping release"
-          echo "ON_MAIN=false" >> $GITHUB_OUTPUT
+          echo "Tag is not on master or main, skipping release"
+          echo "ON_MASTER=false" >> "$GITHUB_OUTPUT"
         fi
 
+    - name: Download packages
+      if: steps.check_branch.outputs.ON_MASTER == 'true'
+      uses: actions/download-artifact@v4
+      with:
+        pattern: mbpoll_*_linux_*
+        merge-multiple: true
+        path: dist
+
     - name: Upload to Release
-      if: startsWith(github.ref, 'refs/tags/v') && steps.check_branch.outputs.ON_MAIN == 'true'
+      if: steps.check_branch.outputs.ON_MASTER == 'true'
       uses: softprops/action-gh-release@v2
       with:
-        files: build/*.deb
+        files: dist/*.deb
         generate_release_notes: true
         draft: false
         prerelease: false
