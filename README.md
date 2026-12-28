@@ -35,9 +35,9 @@ floating single precision.
 
 ## Quickstart guide
 
-### Linux (Debian/Ubuntu)
+### Linux (Debian/Raspberry Pi OS)
 
-The recommended way to install mbpoll on Linux (Debian/Ubuntu) is via the APT repository from [epsilonrt.fr](http://apt.epsilonrt.fr) :
+The recommended way to install mbpoll on Debian and Raspberry Pi OS is via the APT repository from [epsilonrt.fr](http://apt.epsilonrt.fr) :
 
 ```sh
 wget -O- https://apt.epsilonrt.fr/piduino-key.asc | sudo gpg --dearmor --yes --output /usr/share/keyrings/piduino-archive-keyring.gpg
@@ -46,7 +46,9 @@ sudo apt update
 sudo apt install mbpoll
 ```
 
-This repository provides `mbpoll` packages for `i386`, `amd64`, `armhf` and `arm64` architectures.
+This repository provides `mbpoll` packages for `amd64` and `arm64` on `bookworm` and `trixie`, and for `armhf` on `bookworm` only (all Raspberry Pi models, including Pi 1 and Zero).
+
+It does not support Ubuntu: use [Homebrew](#installation-using-brew-on-macos-and-linux) or [build from source](#build-from-source) instead.
 
 ### Download pre-built binaries
 
