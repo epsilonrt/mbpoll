@@ -468,7 +468,20 @@ main (int argc, char **argv) {
    * Prevents the slave from interpreting the 40us pulse created by the driver
    * when opening the port as a start bit.
    */
-  mb_delay (20);
+  if (ctx.eMode == eModeRtu) {
+
+    /*
+     * A USB adapter also gives, up to 16 ms after the opening, bytes that it saw
+     * on the line while the port was closed. They would be taken for the start of
+     * the first response: Invalid CRC.
+     */
+    mb_delay (30);
+    modbus_flush (ctx.xBus);
+  }
+  else {
+
+    mb_delay (20);
+  }
 
   // Set response timeout
   uint32_t  sec, usec;

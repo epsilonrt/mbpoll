@@ -3,8 +3,8 @@
 
 cmake_minimum_required(VERSION 3.13)
 
+# The version comes from git, see GetGitVersion() below
 project(mbpoll
-  VERSION 1.5.3
   DESCRIPTION "ModBus Master Simulator"
   LANGUAGES C)
 
