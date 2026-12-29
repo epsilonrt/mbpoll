@@ -55,7 +55,7 @@ It does not support Ubuntu: use [Homebrew](#installation-using-brew-on-macos-and
 You can also download pre-built installable binaries for Linux, macOS and Windows from the [Releases page](https://github.com/epsilonrt/mbpoll/releases).
 
 For Linux, `.deb` packages are available for easy installation.
-For macOS, `.pkg` and `.tar.gz` packages are provided.
+For macOS, see [below](#macos-package).
 For Windows, an installer (`mbpoll-setup.exe`) is available.
 
 ### Windows installer: SmartScreen warning
@@ -66,6 +66,21 @@ mbpoll is an open source project and the Windows installer is **not signed** wit
 - Windows Defender SmartScreen may show a warning page and ask you to confirm before installing.
 
 This is normal for open source projects. You can safely bypass these warnings by clicking "More info" then "Run anyway". For more details, see the [documentation](README-WINDOWS.md).
+
+### macOS package
+
+`mbpoll_X.Y.Z_macos_universal.pkg` is for Intel and Apple Silicon Macs, macOS 11 or later. Nothing else is needed: libmodbus is included. It installs mbpoll and its manual page in `/usr/local`; the `.tar.gz` archive contains the same files.
+
+This package is **neither signed nor notarized** by Apple: macOS blocks it when it is opened from the Finder. Allow it in System Settings > Privacy & Security, or install it from a terminal:
+
+        $ sudo installer -pkg mbpoll_X.Y.Z_macos_universal.pkg -target /
+
+On an Intel Mac, Homebrew also uses `/usr/local`: do not install mbpoll both ways.
+
+macOS cannot remove a package. To uninstall it:
+
+        $ pkgutil --only-files --files fr.epsilonrt.mbpoll | sed 's|^|/|' | tr '\n' '\0' | sudo xargs -0 rm
+        $ sudo pkgutil --forget fr.epsilonrt.mbpoll
 
 ## Installation using Brew on macOS and Linux
 Using [Homebrew](https://github.com/Homebrew/brew) to install mbpoll and its dependencies using:
