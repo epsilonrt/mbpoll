@@ -4,6 +4,7 @@
 #include <stdbool.h>
 #include <stdarg.h>
 #include <ctype.h>
+#include <errno.h>
 #include "utils.h"
 
 #ifdef DEBUG
@@ -252,4 +253,22 @@ sWindowsPortName (const char * sPort, char * sBuf, size_t size) {
   }
   snprintf (sBuf, size, "\\\\.\\%s", sPort);
   return sBuf;
+}
+
+// -----------------------------------------------------------------------------
+int
+iWindowsPortErrno (unsigned long ulError) {
+  // The numbers of winerror.h, so that this function is tested on every system
+  switch (ulError) {
+    case 2:   // ERROR_FILE_NOT_FOUND
+    case 3:   // ERROR_PATH_NOT_FOUND
+      return ENOENT;
+    case 5:   // ERROR_ACCESS_DENIED, most often used by another program
+    case 32:  // ERROR_SHARING_VIOLATION
+      return EACCES;
+    case 87:  // ERROR_INVALID_PARAMETER
+      return EINVAL;
+    default:
+      return EIO;
+  }
 }

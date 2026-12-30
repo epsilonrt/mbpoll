@@ -61,4 +61,14 @@ const char * sFloatToStr (float f, char * sBuf, size_t size);
  */
 const char * sWindowsPortName (const char * sPort, char * sBuf, size_t size);
 
+/**
+ * @brief Gives the value of errno for a serial port that Windows cannot open.
+ *
+ * libmodbus does not set errno in this case: the error would be "No error".
+ *
+ * @param ulError The error given by GetLastError().
+ * @return Value of errno, EIO if the error is not known.
+ */
+int iWindowsPortErrno (unsigned long ulError);
+
 #endif /* _MBPOLL_UTILS_H_ */
