@@ -34,6 +34,7 @@ static int requests;       /* number of requests received */
 /* What the slaves do */
 static int late_request;   /* number of the request answered after 300 ms, or 0 */
 static int answer_all;     /* responds to a broadcast, unlike the specification */
+static int answer_as;      /* slave address in this response */
 
 static double now (void) {
   struct timespec t;
@@ -77,6 +78,9 @@ static void respond (int fd) {
       rsp[n++] = v >> 8;
       rsp[n++] = v & 0xFF;
     }
+  }
+  if (request[0] == 0) {
+    rsp[0] = answer_as;
   }
   n = add_crc (rsp, n);
   if (requests == late_request) {
@@ -190,6 +194,10 @@ int main (int argc, char ** argv) {
   answer_all = 1;
   run ("-a0 -Q -X -r5 -o0.3 PORT 7");
   CHECK (status == 0);
+  /* Without -X, a device that responds with its own address is not an error (#39) */
+  answer_as = 2;
+  run ("-a0 -Q -r5 -o0.3 PORT 7");
+  CHECK (status == 0 && strstr (out, "Written 1 references"));
   /* An ordinary write without a response is an error */
   run ("-a101 -r5 -o0.2 PORT 7");
   CHECK (status == 1);

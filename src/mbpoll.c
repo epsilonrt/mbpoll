@@ -1505,10 +1505,14 @@ vSetWriteTimeout (int iNbReg) {
 }
 
 // -----------------------------------------------------------------------------
+// The request has been sent, whatever is received. Some devices respond in spite of
+// the specification, with their own address or several at once: it is not an error.
 static bool
 bIsBroadcastDone (int iRet) {
 
-  return iRet == -1 && errno == ETIMEDOUT && bIsBroadcast ();
+  return iRet == -1 && bIsBroadcast () &&
+         (errno == ETIMEDOUT || errno == EMBBADDATA || errno == EMBBADCRC ||
+          errno == EMBBADSLAVE);
 }
 /* ========================================================================== */
 
