@@ -3,6 +3,7 @@
 #include <string.h>
 #include <stdbool.h>
 #include <stdarg.h>
+#include <ctype.h>
 #include "utils.h"
 
 #ifdef DEBUG
@@ -215,4 +216,40 @@ float fSwapFloat(float f, bool bIsBigEndian) {
 
     memcpy(&ret, swapped, sizeof(ret));
     return ret;
+}
+
+// -----------------------------------------------------------------------------
+const char *
+sFloatToStr (float f, char * sBuf, size_t size) {
+  int iDigits;
+
+  // 6 digits are often enough, 9 always are
+  for (iDigits = 6; iDigits <= 9; iDigits++) {
+
+    snprintf (sBuf, size, "%.*g", iDigits, f);
+    if (strtof (sBuf, NULL) == f) {
+      break;
+    }
+  }
+  return sBuf;
+}
+
+// -----------------------------------------------------------------------------
+const char *
+sWindowsPortName (const char * sPort, char * sBuf, size_t size) {
+  const char * p = sPort + 3;
+
+  if (strlen (sPort) < 5 || toupper ( (unsigned char) sPort[0]) != 'C' ||
+      toupper ( (unsigned char) sPort[1]) != 'O' ||
+      toupper ( (unsigned char) sPort[2]) != 'M') {
+    return sPort;
+  }
+  while (isdigit ( (unsigned char) *p)) {
+    p++;
+  }
+  if (*p != '\0') {
+    return sPort;
+  }
+  snprintf (sBuf, size, "\\\\.\\%s", sPort);
+  return sBuf;
 }
