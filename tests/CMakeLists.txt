@@ -15,7 +15,7 @@ target_include_directories(test_utils PRIVATE ../src)
 target_compile_definitions(test_utils PRIVATE SKIP_FAILURE_EXIT)
 add_test(NAME test_utils COMMAND test_utils)
 
-# Override the shared libmodbus connect function to inspect the configured
+# Replace the libmodbus connect function to inspect the configured
 # timeout without opening a network connection or requiring a Modbus device.
 if(UNIX)
   add_executable(test_connect_timeout test_connect_timeout.c
