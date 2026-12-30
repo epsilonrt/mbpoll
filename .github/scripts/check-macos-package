@@ -18,9 +18,10 @@ grep -q 'identifier="fr.epsilonrt.mbpoll"' "$tmp/pkg/PackageInfo" || fail "wrong
 modes=$(tar -tvzf "${pkg%.pkg}.tar.gz" | awk '$1 ~ /^d/ { print $1 }' | sort -u)
 [ "$modes" = drwxr-xr-x ] || fail "directory modes: $modes"
 found=$(cd "$tmp/pkg/Payload" && find . ! -type d | sort | xargs)
-expected="./usr/local/bin/mbpoll ./usr/local/share/doc/mbpoll/COPYING"
+expected="./usr/local/bin/mbpoll ./usr/local/share/bash-completion/completions/mbpoll.bash"
+expected+=" ./usr/local/share/doc/mbpoll/COPYING"
 expected+=" ./usr/local/share/doc/mbpoll/COPYING.libmodbus ./usr/local/share/doc/mbpoll/README.licenses"
-expected+=" ./usr/local/share/man/man1/mbpoll.1"
+expected+=" ./usr/local/share/man/man1/mbpoll.1 ./usr/local/share/zsh/site-functions/_mbpoll"
 [ "$found" = "$expected" ] || fail "unexpected files: $found"
 
 bin=$tmp/pkg/Payload/usr/local/bin/mbpoll

@@ -21,27 +21,37 @@ __mbpoll_types() {
   _describe -t types 'type' types
 }
 
+__mbpoll_devices() {
+  _alternative 'ports:serial port:_files' 'hosts:host:_hosts'
+}
+
 _arguments \
-  '-m[mode (rtu or tcp, TCP is default)]:mode:(rtu tcp)' \
-  '-a[slave address (1-255 for rtu, 0-255 for tcp, 1 is default)]:address:' \
-  '-r[start reference (1 is default)]:reference:' \
-  '-c[number of values to read (1-125, 1 is default)]:count:' \
-  '-t[data type]:type:__mbpoll_types' \
-  '-l[poll rate in ms, (> 100, 1000 is default)]:rate (ms):' \
-  '-o[time-out in seconds (0.01 - 10.00, 1.00 s is default)]:timeout (s):' \
-  '-p[TCP port number (502 is default)]:port:' \
-  '-b[baudrate (1200-921600, 19200 is default)]:baudrate:' \
-  '-d[databits (7 or 8, 8 for RTU)]:databits:(7 8)' \
-  '-s[stopbits (1 or 2, 1 is default)]:stopbits:(1 2)' \
-  '-P[parity (none, even, odd, even is default)]:parity:(none even odd)' \
-  '-0[First reference is 0 (PDU addressing) instead 1]' \
-  '-W[Using function 10 for write a single register]' \
+  '-m+[mode (rtu or tcp, TCP is default)]:mode:(rtu tcp)' \
+  '-a+[slave address (1-255 for rtu, 0-255 for tcp, 1 is default)]:address:' \
+  '-r+[start reference (1 is default)]:reference:' \
+  '-c+[number of values to read (1-125, 1 is default)]:count:' \
+  '-t+[data type]:type:__mbpoll_types' \
+  '-l+[poll rate in ms, (100 or more, 1000 is default)]:rate (ms):' \
+  '-o+[time-out in seconds (0.01 - 10.00, 1.00 s is default)]:timeout (s):' \
+  '-p+[TCP port number (502 is default)]:port:' \
+  '-b+[baudrate (1200-921600, 19200 is default)]:baudrate:' \
+  '-d+[databits (7 or 8, 8 for RTU)]:databits:(7 8)' \
+  '-s+[stopbits (1 or 2, 1 is default)]:stopbits:(1 2)' \
+  '-P+[parity (none, even, odd, even is default)]:parity:(none even odd)' \
+  '-0[First reference is 0 (PDU addressing) instead of 1]' \
+  '-W[Use function 16 (0x10) to write a single register]' \
   '-B[Big endian word order for 32-bit integer and float]' \
-  '-1[Poll only once only, otherwise every poll rate interval]' \
+  '-1[Poll only once, otherwise every poll rate interval]' \
   '-q[Quiet mode.  Minimum output only]' \
   '-u[Read device description (RTU only)]' \
   '-R[RS-485 mode (/RTS on (0) after sending)]' \
   '-F[RS-485 mode (/RTS on (0) when sending)]' \
   '-h[Print this help summary page]' \
   '-V[Print version and exit]' \
-  '-v[Verbose mode]'
+  '-v[Verbose mode]' \
+  '-w[Print warranty information and exit]' \
+  '-x[Print the references in hexadecimal]' \
+  '-Q[Accept the slave addresses 0 (broadcast) and 248 to 255]' \
+  '-X[Expect a response to a broadcast]' \
+  '1:serial port or host:__mbpoll_devices' \
+  '*:value to write:'

@@ -6,7 +6,7 @@ _mbpoll()
   COMPREPLY=()
   cur="${COMP_WORDS[COMP_CWORD]}"
   prev="${COMP_WORDS[COMP_CWORD-1]}"
-  opts="-m -a -r -c -t -l -o -p -b -d -s -P -0 -W -B -1 -q -u -R -F -h -V -v"
+  opts="-m -a -r -c -t -l -o -p -b -d -s -P -0 -W -B -1 -q -u -x -Q -X -R -F -h -V -v -w"
 
   # Completions for -m
   if [[ "$prev" == "-m" ]]; then
@@ -45,4 +45,5 @@ _mbpoll()
   fi
 }
 
-complete -F _mbpoll mbpoll
+# default: the serial ports, and the other files
+complete -o default -F _mbpoll mbpoll

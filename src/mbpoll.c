@@ -1160,7 +1160,7 @@ vUsage (FILE * stream, int exit_msg) {
 // -----------------------------------------------------------------------------
 #endif /* USE_CHIPIO defined */
            "  host          Host name or dotted IP address when using ModBus/TCP protocol\n"
-           "  writevalues   List of values to be written.\n"
+           "  writevalues   List of values to be written, from the reference given by -r.\n"
 //          01234567890123456789012345678901234567890123456789012345678901234567890123456789
            "                If none specified (default) %s reads data.\n"
            "                If negative numbers are provided, it will precede the list of\n"
@@ -1173,14 +1173,23 @@ vUsage (FILE * stream, int exit_msg) {
 //          01234567890123456789012345678901234567890123456789012345678901234567890123456789
            "General options : \n"
            "  -m #          mode (rtu or tcp, %s is default)\n"
+           "                Without -m, a name that contains com, tty or ser is a serial\n"
+           "                port: give -m tcp for a host such as server1, and -m rtu for a\n"
+           "                port such as /dev/cu.usbmodem1\n"
            "  -a #          Slave address (%d-%d for rtu, %d-%d for tcp, %d is default)\n"
            "                for reading, it is possible to give an address list\n"
            "                separated by commas or colons, for example :\n"
            "                -a 32,33,34,36:40 read [32,33,34,36,37,38,39,40]\n"
+           "                248 to 255 need -Q, as 0 for rtu: it writes to all the slaves,\n"
+           "                without any response (broadcast)\n"
            "  -r #          Start reference (%d is default)\n"
            "                for reading, it is possible to give a reference list\n"
            "                separated by commas or colons\n"
+           "                The first reference is 1: -r 10 is the address 9 of the ModBus\n"
+           "                protocol. If the manual of your device gives addresses that\n"
+           "                start at 0, add -0\n"
            "  -c #          Number of values to read (%d-%d, %d is default)\n"
+           "                %d at most for 32-bit values, ignored with a list of references\n"
            "  -u            Read the description of the type, the current status, and other\n"
            "                information specific to a remote device (RTU only)\n"
            "  -t 0          Discrete output (coil) data type (binary 0 or 1)\n"
@@ -1201,16 +1210,17 @@ vUsage (FILE * stream, int exit_msg) {
 #ifndef MBPOLL_FLOAT_DISABLE
            "  -t 4:float    32-bit float data type in output (holding) register table\n"
 #endif
-           "  -0            First reference is 0 (PDU addressing) instead 1\n"
-           "  -W            Using function 10 for write a single register\n"
+           "  -0            First reference is 0 (PDU addressing) instead of 1\n"
+           "  -W            Use function 16 (0x10) to write a single register, not 6\n"
            "  -B            Big endian word order for 32-bit integer and float\n"
-           "  -1            Poll only once only, otherwise every poll rate interval\n"
-           "  -l #          Poll rate in ms, ( > %d, %d is default)\n"
+           "  -1            Poll only once, otherwise every poll rate interval\n"
+           "  -l #          Poll rate in ms (%d or more, %d is default)\n"
            "  -o #          Time-out in seconds (%.2f - %.2f, %.2f s is default)\n"
            "  -q            Quiet mode.  Minimum output only\n"
            "  -x            Print address (reference) in hexadecimal format\n"
-           "  -Q            Enable MAX_SLAVE quirk (accept slave id 0-255)\n"
-           "  -X            Enable REPLY_TO_BROADCAST quirk (send reply to broadcast)\n"
+           "  -Q            Enable MAX_SLAVE quirk (accept the slave addresses 0 to 255)\n"
+           "  -X            Enable REPLY_TO_BROADCAST quirk (expect a response to a write\n"
+           "                request to the address 0)\n"
            "Options for ModBus / TCP : \n"
            "  -p #          TCP port number (%s is default)\n"
            "Options for ModBus RTU : \n"
@@ -1218,11 +1228,15 @@ vUsage (FILE * stream, int exit_msg) {
            "  -d #          Databits (7 or 8, %s for RTU)\n"
            "  -s #          Stopbits (1 or 2, %s is default)\n"
            "  -P #          Parity (none, even, odd, %s is default)\n"
+           "                ModBus requires 2 stop bits without parity (-P none -s 2). Many\n"
+           "                devices use only one: -P none alone gives 1 stop bit\n"
 #ifdef MBPOLL_GPIO_RTS
            "  -R [#]        RS-485 mode (/RTS on (0) after sending)\n"
-           "                 Optional parameter for the GPIO RTS pin number\n"
+           "                 Optional parameter for the GPIO RTS pin number, without space:\n"
+           "                 piduino iNo number given by 'pido readall', not the GPIO\n"
+           "                 number (GPIO4 is -R7 on a Raspberry Pi)\n"
            "  -F [#]        RS-485 mode (/RTS on (0) when sending)\n"
-           "                 Optional parameter for the GPIO RTS pin number\n"
+           "                 Optional parameter for the GPIO RTS pin number, as for -R\n"
 #else
            "  -R            RS-485 mode (/RTS on (0) after sending)\n"
            "  -F            RS-485 mode (/RTS on (0) when sending)\n"
@@ -1237,6 +1251,7 @@ vUsage (FILE * stream, int exit_msg) {
            "\n"
            "  -h            Print this help summary page\n"
            "  -V            Print version and exit\n"
+           "  -w            Print the warranty and exit\n"
            "  -v            Verbose mode.  Causes %s to print debugging messages about\n"
            "                its progress.  This is helpful in debugging connection...\n"
            , sModeToStr (DEFAULT_MODE)
@@ -1249,6 +1264,7 @@ vUsage (FILE * stream, int exit_msg) {
            , NUMOFVALUES_MIN
            , NUMOFVALUES_MAX
            , DEFAULT_NUMOFVALUES
+           , NUMOFVALUES_MAX / 2
            , POLLRATE_MIN
            , DEFAULT_POLLRATE
            , TIMEOUT_MIN
