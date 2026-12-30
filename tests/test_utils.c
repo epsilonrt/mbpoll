@@ -5,6 +5,7 @@
 #include <string.h>
 #include <stdint.h>
 #include <assert.h>
+#include <errno.h>
 #include "utils.h"
 
 // Mock state
@@ -181,6 +182,16 @@ void test_sWindowsPortName() {
     printf("test_sWindowsPortName passed\n");
 }
 
+void test_iWindowsPortErrno() {
+    assert(iWindowsPortErrno(2) == ENOENT);
+    assert(iWindowsPortErrno(5) == EACCES);
+    assert(iWindowsPortErrno(32) == EACCES);
+    assert(iWindowsPortErrno(87) == EINVAL);
+    assert(iWindowsPortErrno(0) == EIO);
+    assert(iWindowsPortErrno(31) == EIO);
+    printf("test_iWindowsPortErrno passed\n");
+}
+
 int main() {
     printf("Running tests...\n");
 
@@ -201,6 +212,7 @@ int main() {
     // Display and port name tests
     test_sFloatToStr();
     test_sWindowsPortName();
+    test_iWindowsPortErrno();
 
     printf("All tests passed.\n");
     return 0;

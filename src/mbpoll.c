@@ -466,8 +466,17 @@ main (int argc, char **argv) {
 
 
   // Connection au bus
+  errno = 0;
   if (modbus_connect (ctx.xBus) == -1) {
     int iError = errno;
+#ifdef _WIN32
+    // Before any other call, which could replace the error of Windows
+    DWORD ulError = GetLastError();
+    if ( (iError == 0) && (ctx.eMode == eModeRtu)) {
+      // libmodbus does not set errno when it cannot open a serial port of Windows
+      iError = iWindowsPortErrno (ulError);
+    }
+#endif
 
     if (false == ctx.bIsQuiet) {
       // The settings, default values included, help to find the reason
