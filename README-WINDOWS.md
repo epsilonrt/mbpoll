@@ -6,7 +6,7 @@
 
 To successfully complete this tutorial, you must do the following :
 
-1. Install [Visual Studio Code] (https://code.visualstudio.com/)  
+1. Install [Visual Studio Code](https://code.visualstudio.com/)  
 2. Install the [C/C++ extension for VS Code](https://marketplace.visualstudio.com/items?itemName=ms-vscode.cpptools). You can install the C/C++ extension by searching for 'c++' in the Extensions view (Ctrl+Shift+X). 
 3. Install [Build Tools pour Visual Studio 2022](https://visualstudio.microsoft.com/fr/downloads/)  
 
@@ -16,22 +16,6 @@ Installation following the instructions on the page [Configure VS Code for Micro
 
 1. Download the latest version of [CMake](https://cmake.org/download/)  
 2. Install the [CMake Tools extension for VS Code](https://marketplace.visualstudio.com/items?itemName=ms-vscode.cmake-tools). . You can install the CMake Tools extension by searching for 'cmake' in the Extensions view (Ctrl+Shift+X). 
-
-### Install pkg-config
-
-This is a step-by-step procedure to get pkg-config working on Windows.
-
-There were multiple versions of the packages available, and in each case I just downloaded the latest version.
-
-1. go to http://ftp.gnome.org/pub/gnome/binaries/win32/dependencies/  
-2. download the file [pkg-config_0.26-1_win32.zip](http://ftp.gnome.org/pub/gnome/binaries/win32/dependencies/pkg-config_0.26-1_win32.zip)  
-3. extract the file to C:\Info  
-4. download the file [gettext-runtime_0.18.1.1-2_win32.zip](http://ftp.gnome.org/pub/gnome/binaries/win32/dependencies/gettext-runtime_0.18.1.1-2_win32.zip)  
-5. extract the file to C:\Info  
-6. go to http://ftp.gnome.org/pub/gnome/binaries/win32/glib/2.28  
-7. download the file [glib_2.28.8-1_win32.zip](http://ftp.acc.umu.se/pub/gnome/binaries/win32/glib/2.28/glib_2.28.8-1_win32.zip)  
-8. extract the file  to C:\Info  
-9. Adds the path C:\Info\bin to the PATH environment variable
 
 ### Install git for Windows
 
@@ -44,12 +28,15 @@ Open a git bash terminal  :
 
     git clone https://github.com/epsilonrt/mbpoll.git
     cd mbpoll
-    git clone https://github.com/stephane/libmodbus.git
+    git clone --branch v3.1.11 https://github.com/stephane/libmodbus.git
+
+Keep this version of libmodbus: with 3.1.12 and 3.2.0, the serial ports do not work on
+Windows ([libmodbus #890](https://github.com/stephane/libmodbus/issues/890)). CMake builds it with mbpoll.
 
 ## Build 
 
 1. Open Visual Studio Code and open the folder `mbpoll`.  
-2. Choose Visual Studio Community 2022 Realease - x86 as the kit in the Cmake status bar.
+2. Choose Visual Studio Build Tools 2022 Release - amd64 as the kit in the Cmake status bar.
 3. Choose the Release configuration in the Cmake status bar.
 4. Click on the Configure button in the status bar to configure the project.
 5. Click on the Build button in the status bar to build the project.
@@ -82,7 +69,7 @@ The warnings LNK4217 and C4273 are normal.
 
 1. Download the latest version of [Innosetup](https://jrsoftware.org/isdl.php)  
 2. Go to the folder `mbpoll\package\win` and open the file `mbpoll.iss` with Innosetup  
-3. Download the Microsoft Visual C++ Redistributable latest from https://aka.ms/vs/17/release/vc_redist.x86.exe and copy it to `mbpoll\package\win\tmp\vcredist_x86.exe`  
+3. Download the Microsoft Visual C++ Redistributable latest from https://aka.ms/vs/17/release/vc_redist.x64.exe and copy it to `mbpoll\package\win\tmp\vc_redist.x64.exe`  
 4. Compile the installer with Innosetup  
 5. Get the installer in the folder `mbpoll\package\win\installer`  
 

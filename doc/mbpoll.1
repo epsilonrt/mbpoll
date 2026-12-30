@@ -2,7 +2,7 @@
 .\" Copyright (c) 2015-2026 Pascal JEAN, All rights reserved.
 .\" Licensed under GPL-3.0
 .\"
-.TH MBPOLL 1 "February 2026" "mbpoll" "User Commands"
+.TH MBPOLL 1 "December 2026" "mbpoll" "User Commands"
 .SH NAME
 mbpoll \- ModBus(R) Master Simulator
 .SH SYNOPSIS
@@ -75,6 +75,8 @@ For example:
 .PP
 .B mbpoll \-t4:int /dev/ttyUSB0 \-\- 123 \-1568 8974 \-12
 .RE
+.PP
+On macOS and BSD systems, the options must be before the device or the host.
 .SH GENERAL OPTIONS
 .TP
 .BI \-m " mode"
@@ -84,9 +86,21 @@ or
 .BR tcp .
 Default is
 .BR tcp .
+Without this option, a name that contains
+.BR com ,
+.B tty
+or
+.B ser
+is taken for a serial port. Give
+.B \-m tcp
+for a host such as server1 or plc.example.com, and
+.B \-m rtu
+for a port such as /dev/cu.usbmodem1.
 .TP
 .BI \-a " address"
-Slave address. Range: 1\-255 for RTU, 0\-255 for TCP. Default is 1.
+Slave address. Range: 1\-247 for RTU, 0\-247 for TCP. Default is 1.
+The addresses 248 to 255 are reserved by the specification and need
+.BR \-Q .
 For reading, it is possible to give an address list separated by commas or
 colons. For example:
 .RS
@@ -94,14 +108,28 @@ colons. For example:
 .B \-a 32,33,34,36:40
 reads slaves [32,33,34,36,37,38,39,40].
 .RE
+.IP
+In RTU,
+.B \-a 0 \-Q
+writes to all the slaves of the line (broadcast). They do not respond: mbpoll
+cannot know whether they have executed the request.
 .TP
 .BI \-r " reference"
 Start reference. Default is 1.
 For reading, it is possible to give a reference list separated by commas
-or colons.
+or colons. For writing, this is the reference of the first value.
+.IP
+The first reference is 1:
+.B \-r 10
+sends the address 9 of the Modbus protocol. If the manual of the device gives
+addresses that start at 0, or if the values are shifted by one, add
+.BR \-0 .
 .TP
 .BI \-c " count"
-Number of values to read (1\-125). Default is 1.
+Number of values to read (1\-125, 62 at most for 32\-bit values). Default is 1.
+Ignored when
+.B \-r
+gives several references.
 .TP
 .B \-u
 Read the description of the type, the current status, and other
@@ -168,10 +196,13 @@ Big endian word order for 32\-bit integer and float.
 Poll only once, otherwise poll at every poll rate interval.
 .TP
 .BI \-l " rate"
-Poll rate in milliseconds. Must be greater than 100. Default is 1000.
+Poll rate in milliseconds, 100 or more. Default is 1000.
 .TP
 .BI \-o " timeout"
-Response time\-out in seconds (0.01 \- 10.00). Default is 1.00 s.
+Response and TCP connection time\-out in seconds (0.01 \- 10.00). Default is 1.00 s.
+It must be longer than the slowest response. After an error, mbpoll may wait for
+the same time, 1 s at most, before its next request: a late response is thus not
+taken for that of another request.
 .TP
 .B \-q
 Quiet mode. Minimum output only.
@@ -180,10 +211,11 @@ Quiet mode. Minimum output only.
 Print addresses (references) in hexadecimal format.
 .TP
 .B \-Q
-Enable MAX_SLAVE quirk (accept slave id 0\-255).
+Enable MAX_SLAVE quirk (accept the slave addresses 0 to 255).
 .TP
 .B \-X
-Enable REPLY_TO_BROADCAST quirk (send reply to broadcast).
+Enable REPLY_TO_BROADCAST quirk: expect a response to a write request sent to the
+address 0, for a device that responds in spite of the specification.
 .SH MODBUS/TCP OPTIONS
 .TP
 .BI \-p " port"
@@ -207,16 +239,27 @@ or
 .BR odd .
 Default is
 .BR even .
+.IP
+The specification requires 2 stop bits without parity, that is
+.BR "\-P none \-s 2" .
+Many devices use only one stop bit all the same, and
+.B \-P none
+alone gives 1 stop bit.
 .TP
 .BR \-R " [" \fIpin\fP "]"
 RS\-485 mode. /RTS is on (active low) after sending.
-An optional parameter specifies the GPIO pin number for RTS
-(only available when compiled with GPIO RTS support).
+An optional parameter, without space, specifies the GPIO pin number for RTS
+(only available when compiled with GPIO RTS support). This is the iNo number of
+piduino, given by
+.BR "pido readall" ,
+not the number of the GPIO: GPIO4 is
+.B \-R7
+on a Raspberry Pi.
 .TP
 .BR \-F " [" \fIpin\fP "]"
 RS\-485 mode. /RTS is on (active low) when sending.
-An optional parameter specifies the GPIO pin number for RTS
-(only available when compiled with GPIO RTS support).
+The optional parameter is the same as for
+.BR \-R .
 .SH OTHER OPTIONS
 .TP
 .B \-h
@@ -250,6 +293,12 @@ Write value 1234 to holding register 100 of slave 1 via TCP:
 .PP
 .RS
 .B mbpoll \-t 4 \-r 100 192.168.1.10 1234
+.RE
+.PP
+Write three values to the holding registers 100, 101 and 102:
+.PP
+.RS
+.B mbpoll \-r 100 192.168.1.10 10 20 30
 .RE
 .PP
 Write 32\-bit integer values (including negative) to holding registers via RTU:

@@ -170,6 +170,10 @@ else()
   target_link_directories(mbpoll PRIVATE ${LIBMODBUS_LIBRARY_DIRS})
   target_compile_options(mbpoll PRIVATE ${LIBMODBUS_CFLAGS_OTHER})
 
+  if (CMAKE_SYSTEM_NAME STREQUAL "FreeBSD")
+    target_link_libraries(mbpoll PRIVATE m)
+  endif()
+
   if(MBPOLL_GPIO_RTS)
     target_link_libraries(mbpoll PRIVATE ${PIDUINO_LIBRARIES})
     target_link_directories(mbpoll PRIVATE ${PIDUINO_LIBRARY_DIRS})
@@ -190,10 +194,14 @@ install(TARGETS mbpoll
   RUNTIME DESTINATION bin
   PERMISSIONS ${PROGRAM_PERMISSIONS})
 
-# Install man page (Unix only)
+# Install man page and shell completions (Unix only)
 if(UNIX)
   install(FILES ${CMAKE_SOURCE_DIR}/doc/mbpoll.1
     DESTINATION ${CMAKE_INSTALL_MANDIR}/man1)
+  install(FILES ${CMAKE_SOURCE_DIR}/contrib/_mbpoll
+    DESTINATION ${CMAKE_INSTALL_DATADIR}/zsh/site-functions)
+  install(FILES ${CMAKE_SOURCE_DIR}/contrib/mbpoll.bash
+    DESTINATION ${CMAKE_INSTALL_DATADIR}/bash-completion/completions)
 endif()
 
 # Uninstall target
