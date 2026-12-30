@@ -157,6 +157,30 @@ void test_fSwapFloat_swap() {
     printf("test_fSwapFloat_swap passed\n");
 }
 
+void test_sFloatToStr() {
+    char buf[32];
+
+    assert(strcmp(sFloatToStr(75.3f, buf, sizeof(buf)), "75.3") == 0);
+    assert(strcmp(sFloatToStr(0.1f, buf, sizeof(buf)), "0.1") == 0);
+    assert(strcmp(sFloatToStr(1269349.0f, buf, sizeof(buf)), "1269349") == 0);
+    assert(strcmp(sFloatToStr(-16777216.0f, buf, sizeof(buf)), "-16777216") == 0);
+    assert(strtof(sFloatToStr(1.0f / 3, buf, sizeof(buf)), NULL) == 1.0f / 3);
+    printf("test_sFloatToStr passed\n");
+}
+
+void test_sWindowsPortName() {
+    char buf[64];
+    const char * same[] = { "COM1", "COM9", "COM", "COM1x", "/dev/ttyS10", "\\\\.\\COM12" };
+    size_t i;
+
+    for (i = 0; i < sizeof(same) / sizeof(same[0]); i++) {
+        assert(sWindowsPortName(same[i], buf, sizeof(buf)) == same[i]);
+    }
+    assert(strcmp(sWindowsPortName("COM10", buf, sizeof(buf)), "\\\\.\\COM10") == 0);
+    assert(strcmp(sWindowsPortName("com255", buf, sizeof(buf)), "\\\\.\\com255") == 0);
+    printf("test_sWindowsPortName passed\n");
+}
+
 int main() {
     printf("Running tests...\n");
 
@@ -173,6 +197,10 @@ int main() {
     test_lSwapLong_swap_negative();
     test_fSwapFloat_identity();
     test_fSwapFloat_swap();
+
+    // Display and port name tests
+    test_sFloatToStr();
+    test_sWindowsPortName();
 
     printf("All tests passed.\n");
     return 0;

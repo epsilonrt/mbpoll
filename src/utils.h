@@ -18,6 +18,7 @@ void vFailureExit (bool bHelp, const char *format, ...);
 int * iGetIntList (const char * name, const char * sList, int * iLen);
 void vPrintIntList (int * iList, int iLen);
 
+#include <stddef.h>
 #include <stdint.h>
 
 /**
@@ -37,5 +38,27 @@ int32_t lSwapLong(int32_t l, bool bIsBigEndian);
  * @return The processed float.
  */
 float fSwapFloat(float f, bool bIsBigEndian);
+
+/**
+ * @brief Writes a float with all its significant digits, and no useless one.
+ *
+ * @param f The float to write.
+ * @param sBuf Buffer that receives the text.
+ * @param size Size of the buffer, 16 is enough.
+ * @return sBuf
+ */
+const char * sFloatToStr (float f, char * sBuf, size_t size);
+
+/**
+ * @brief Gives the name that Windows needs to open a serial port.
+ *
+ * Windows only opens the ports above COM9 with the prefix \\\\.\\
+ *
+ * @param sPort The name given by the user, COM12 for example.
+ * @param sBuf Buffer that receives the name with its prefix.
+ * @param size Size of the buffer.
+ * @return sPort if it needs no prefix, sBuf otherwise.
+ */
+const char * sWindowsPortName (const char * sPort, char * sBuf, size_t size);
 
 #endif /* _MBPOLL_UTILS_H_ */

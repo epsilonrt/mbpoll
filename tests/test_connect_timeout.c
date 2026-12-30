@@ -1,4 +1,7 @@
 /* Exercise the real option parsing and initialization, stopping at connect. */
+#ifndef _GNU_SOURCE
+#define _GNU_SOURCE
+#endif
 #include <modbus.h>
 
 /* Replaced by the preprocessor: a second definition of modbus_connect() would

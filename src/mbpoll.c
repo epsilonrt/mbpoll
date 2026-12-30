@@ -303,6 +303,11 @@ const char * sModeToStr (eModes eMode);
 void vCleanup (void);
 void vSigIntHandler (int sig);
 static void mb_delay (unsigned long d);
+static unsigned long mb_now (void);
+static void vRequestFailed (int iError);
+static void vDiscardLateResponse (void);
+static void vSetWriteTimeout (int iNbReg);
+static bool bIsBroadcastDone (int iRet);
 
 #if defined (__unix__) || (defined (__APPLE__) && defined (__MACH__))
 // Portage des fonctions Microsoft
@@ -358,20 +363,6 @@ next:
   return NULL;
 }
 
-// -----------------------------------------------------------------------------
-// posix
-static char *
-index (const char *s, int c) {
-
-  while ( (s) && (*s)) {
-    if (c == *s) {
-      return (char *) s;
-    }
-    s++;
-  }
-  return NULL;
-}
-
 #endif
 
 
@@ -393,7 +384,12 @@ main (int argc, char **argv) {
         vCheckIntRange (sSlaveAddrStr, ctx.piSlaveAddr[i],
                         iMinAddr, SLAVEADDR_MAX);
       }
-      ctx.xBus = modbus_new_rtu (ctx.sDevice, ctx.xRtu.baud, ctx.xRtu.parity,
+      const char * sPort = ctx.sDevice;
+#ifdef _WIN32
+      char sPortName[64];
+      sPort = sWindowsPortName (ctx.sDevice, sPortName, sizeof (sPortName));
+#endif
+      ctx.xBus = modbus_new_rtu (sPort, ctx.xRtu.baud, ctx.xRtu.parity,
                                  ctx.xRtu.dbits, ctx.xRtu.sbits);
       break;
     }
@@ -531,6 +527,7 @@ main (int argc, char **argv) {
                         modbus_strerror (errno));
         }
         ctx.iTxCount++;
+        vSetWriteTimeout (iNbReg);
 
         // Write ------------------------------------------------------------
         switch (ctx.eFunction) {
@@ -566,7 +563,7 @@ main (int argc, char **argv) {
           default: // Impossible, value has been verified, prevents gcc warning
             break;
         }
-        if (iRet == iNbReg) {
+        if (iRet == iNbReg || bIsBroadcastDone (iRet)) {
 
           ctx.iRxCount++;
           printf ("Written %d references.\n", ctx.iCount);
@@ -673,6 +670,7 @@ main (int argc, char **argv) {
                             read_qty, max_count);
             }
             iStartReg = start_addr - ctx.iPduOffset;
+            vDiscardLateResponse ();
 
             switch (ctx.eFunction) {
               case eFuncDiscreteInput:
@@ -726,11 +724,13 @@ main (int argc, char **argv) {
               // On failure, we report error.
               // Note: This fails the whole batch.
               // We could fallback to single reads, but for now we report error.
+              const int iError = errno;
+              vRequestFailed (iError);
               if (!g_bExitSignal) {
                 ctx.iErrorCount++;
                 fprintf (stderr, "Read %s failed: %s\n",
                          sFunctionToStr (ctx.eFunction),
-                         modbus_strerror (errno));
+                         modbus_strerror (iError));
                 fflush (stderr);
               }
             }
@@ -760,6 +760,7 @@ main (int argc, char **argv) {
 // -----------------------------------------------------------------------------
 void
 vPrintReadValues (int iAddr, int iCount, xMbPollContext * ctx) {
+  char sFloat[32];
   int i;
   for (i = 0; i < iCount; i++) {
 
@@ -814,7 +815,8 @@ vPrintReadValues (int iAddr, int iCount, xMbPollContext * ctx) {
         break;
 
       case eFormatFloat:
-        printf ("%g", fSwapFloat (DFLOAT (ctx->pvData, i), ctx->bIsBigEndian));
+        printf ("%s", sFloatToStr (fSwapFloat (DFLOAT (ctx->pvData, i), ctx->bIsBigEndian),
+                                   sFloat, sizeof (sFloat)));
         iAddr += 2;
         break;
 
@@ -1410,6 +1412,88 @@ mb_delay (unsigned long d) {
 #endif
   }
 }
+
+// -----------------------------------------------------------------------------
+// Time in ms, only used for differences
+static unsigned long
+mb_now (void) {
+#if defined (__unix__) || (defined (__APPLE__) && defined (__MACH__))
+  struct timespec t;
+
+  clock_gettime (CLOCK_MONOTONIC, &t);
+  return (unsigned long) t.tv_sec * 1000UL + t.tv_nsec / 1000000UL;
+#else
+  return GetTickCount ();
+#endif
+}
+
+// -----------------------------------------------------------------------------
+// A slave may answer after the time-out. Without any precaution, this response is
+// taken for that of the next request, and so on: each value is then printed for
+// another register, without any error.
+
+static unsigned long ulFailureTime; // when the last request failed
+static unsigned long ulQuietTime;   // time given to its response, 0 if none is expected
+
+// To be called with the error of each request that failed
+static void
+vRequestFailed (int iError) {
+
+  if (iError >= EMBXILFUN && iError <= EMBXGTAR) {
+    return; // exception: it is a response
+  }
+  ulFailureTime = mb_now ();
+  // After a wrong CRC, the response is there, or about to be complete
+  ulQuietTime = (iError == EMBBADCRC) ? 20 : MIN (1000, (unsigned long) (ctx.dTimeout * 1E3));
+  ulQuietTime = MAX (20, ulQuietTime);
+}
+
+// To be called before each request: waits for the rest of this time, then discards
+// what was received.
+static void
+vDiscardLateResponse (void) {
+
+  if (ulQuietTime) {
+    unsigned long ulElapsed = mb_now () - ulFailureTime;
+
+    if (ulElapsed < ulQuietTime) {
+      mb_delay (ulQuietTime - ulElapsed);
+    }
+    modbus_flush (ctx.xBus);
+    ulQuietTime = 0;
+  }
+}
+
+// -----------------------------------------------------------------------------
+// The slaves of a serial line execute a write request to the address 0 (broadcast)
+// without any response. With -X, one is expected.
+static bool
+bIsBroadcast (void) {
+
+  return ctx.eMode == eModeRtu && ctx.bIsWrite && ctx.piSlaveAddr[0] == 0 &&
+         !ctx.bEnableReplyToBroadcastQuirk;
+}
+
+// -----------------------------------------------------------------------------
+// After a broadcast, only waits for the end of the transmission, then for the time
+// given to the slaves to execute the request: 200 ms in the specification.
+static void
+vSetWriteTimeout (int iNbReg) {
+
+  if (bIsBroadcast ()) {
+    double d = (9 + 2 * iNbReg) * 11.0 / ctx.xRtu.baud + MIN (0.2, ctx.dTimeout);
+    uint32_t sec = (uint32_t) d;
+
+    modbus_set_response_timeout (ctx.xBus, sec, (uint32_t) ( (d - sec) * 1E6));
+  }
+}
+
+// -----------------------------------------------------------------------------
+static bool
+bIsBroadcastDone (int iRet) {
+
+  return iRet == -1 && errno == ETIMEDOUT && bIsBroadcast ();
+}
 /* ========================================================================== */
 
 /* -------------------------------------------------------------------------- */
@@ -1458,8 +1542,12 @@ parse_args (int argc, char **argv) {
         ctx.eFunction = iGetInt (sFunctionStr, optarg, 0);
         vCheckEnum (sFunctionStr, ctx.eFunction,
                     iFunctionList, SIZEOF_ILIST (iFunctionList));
-        p = index (optarg, ':');
-        if (p) {
+        p = optarg + strcspn (optarg, ":");
+        if (p == optarg || !isxdigit ( (unsigned char) p[-1]) ||
+            strspn (optarg, "0123456789xXabcdefABCDEF") != (size_t) (p - optarg)) {
+          vSyntaxErrorExit ("Illegal %s: %s", sFunctionStr, optarg);
+        }
+        if (*p) {
           ctx.eFormat = iGetEnum (sFormatStr, p + 1, sFormatList, iFormatList,
                                   SIZEOF_ILIST (iFormatList));
         }
@@ -1701,6 +1789,13 @@ parse_args (int argc, char **argv) {
     }
     else {
       ctx.bIsWrite = false;
+    }
+
+    if (!ctx.bIsWrite && ctx.iCount > NUMOFVALUES_MAX / 2 &&
+        (ctx.eFormat == eFormatInt || ctx.eFormat == eFormatFloat)) {
+      // Each value takes 2 registers
+      vSyntaxErrorExit ("%s out of range (%d), %d at most for 32-bit values",
+                        sNumOfValuesStr, ctx.iCount, NUMOFVALUES_MAX / 2);
     }
 
     // Allocate necessary memory
