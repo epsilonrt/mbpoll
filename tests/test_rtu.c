@@ -202,6 +202,12 @@ int main (int argc, char ** argv) {
   run ("-a101 -r5 -o0.2 PORT 7");
   CHECK (status == 1);
 
+  /* Negative values, as in the help */
+  run ("-a1 -r5 -t4:int16 PORT -- -5");
+  CHECK (status == 0 && requests == 1 && request[4] == 0xFF && request[5] == 0xFB);
+  run ("-a1 -r5 -t4:int16 PORT -- 1 -5");
+  CHECK (status == 0 && request[5] == 2 && request[8] == 1 && request[9] == 0xFF);
+
   /* All the digits of a float */
   run ("-a1 -t4:float -r201 -1 PORT");
   CHECK (status == 0 && strstr (out, "[201]: \t1269349\n"));

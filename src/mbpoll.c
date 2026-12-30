@@ -1741,6 +1741,12 @@ parse_args (int argc, char **argv) {
   }
   ctx.sDevice = argv[optind];
 
+  // On macOS and BSD, getopt() stops at the device: the two dashes that precede the
+  // negative values are still there
+  if ( (optind + 1 < argc) && (strcmp (argv[optind + 1], "--") == 0)) {
+    optind++;
+  }
+
   if ( (strcasestr (ctx.sDevice, "com") || strcasestr (ctx.sDevice, "tty") ||
         strcasestr (ctx.sDevice, "ser")) && ctx.bIsDefaultMode) {
 
