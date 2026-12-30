@@ -52,3 +52,10 @@ if(UNIX)
     set_tests_properties(test_rtu PROPERTIES TIMEOUT 60)
   endif()
 endif()
+
+if(WIN32)
+  # The reason must be displayed, not "No error"
+  add_test(NAME test_absent_port COMMAND mbpoll -m rtu -1 COM250)
+  set_tests_properties(test_absent_port PROPERTIES
+    PASS_REGULAR_EXPRESSION "Connection failed: No such file or directory")
+endif()
