@@ -1,4 +1,11 @@
 /* Exercise the real option parsing and initialization, stopping at connect. */
+#include <modbus.h>
+
+/* Replaced by the preprocessor: a second definition of modbus_connect() would
+   not link with a static libmodbus. */
+static int test_connect (modbus_t *bus);
+
+#define modbus_connect test_connect
 #define main mbpoll_main
 #include "../src/mbpoll.c"
 #undef main
@@ -6,7 +13,7 @@
 static uint32_t expected_sec;
 static uint32_t expected_usec;
 
-int modbus_connect (modbus_t *bus) {
+static int test_connect (modbus_t *bus) {
   uint32_t sec = 0, usec = 0;
 
   if (modbus_get_response_timeout (bus, &sec, &usec) != 0 ||
