@@ -103,6 +103,5 @@ jobs:
       uses: softprops/action-gh-release@v2
       with:
         files: package/win/installer/*.exe
-        generate_release_notes: true
         draft: false
         prerelease: false

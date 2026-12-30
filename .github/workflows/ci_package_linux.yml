@@ -142,6 +142,7 @@ jobs:
       uses: softprops/action-gh-release@v2
       with:
         files: dist/*.deb
+        # Only here: each workflow that generates the notes adds them once more
         generate_release_notes: true
         draft: false
         prerelease: false
