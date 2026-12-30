@@ -37,6 +37,13 @@ if(UNIX)
   add_test(NAME test_connect_timeout_slow
     COMMAND test_connect_timeout 10 0 -m tcp -o 10 -1 127.0.0.1)
 
+  # The settings are displayed even if the port cannot be opened
+  if(NOT MBPOLL_GPIO_RTS)
+    add_test(NAME test_settings_displayed COMMAND mbpoll -m rtu -1 /dev/no-such-port)
+    set_tests_properties(test_settings_displayed PROPERTIES
+      PASS_REGULAR_EXPRESSION "/dev/no-such-port, +19200-8E1")
+  endif()
+
   # The program itself, with simulated slaves
   add_executable(test_rtu test_rtu.c)
   # On ARM, libpiduino stops any program on a machine that is not a supported board

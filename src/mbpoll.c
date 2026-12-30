@@ -467,9 +467,15 @@ main (int argc, char **argv) {
 
   // Connection au bus
   if (modbus_connect (ctx.xBus) == -1) {
+    int iError = errno;
 
+    if (false == ctx.bIsQuiet) {
+      // The settings, default values included, help to find the reason
+      vPrintCommunicationSetup (&ctx);
+      fflush (stdout);
+    }
     modbus_free (ctx.xBus);
-    vIoErrorExit ("Connection failed: %s", modbus_strerror (errno));
+    vIoErrorExit ("Connection failed: %s", modbus_strerror (iError));
   }
 
 
