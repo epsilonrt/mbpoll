@@ -117,6 +117,5 @@ jobs:
         files: |
           dist/*.pkg
           dist/*.tar.gz
-        generate_release_notes: true
         draft: false
         prerelease: false
