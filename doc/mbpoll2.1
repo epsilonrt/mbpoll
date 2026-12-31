@@ -1,0 +1,194 @@
+.\" mbpoll2 - Modbus master, server and router
+.\" Copyright (c) 2015-2026 Pascal JEAN and the contributors of mbpoll
+.\" SPDX-License-Identifier: GPL-3.0-or-later
+.TH MBPOLL2 1 "December 2026" "mbpoll2" "User Commands"
+.SH NAME
+mbpoll2 \- reads and writes the registers of Modbus slaves
+.SH SYNOPSIS
+.B mbpoll2
+.RI [ options ]
+.IR device | host
+.RI [ values... ]
+.SH DESCRIPTION
+.B mbpoll2
+is a Modbus master for the command line. It reads and writes the registers and the bits of
+slaves connected by a serial port (RTU) or by the network (TCP).
+.PP
+It is the version 2 of
+.BR mbpoll ,
+with the same options. Both can be installed.
+.PP
+The standard output only contains the values read. The settings, the messages and the errors
+go to the standard error.
+.SH ARGUMENTS
+.TP
+.I device
+Serial port:
+.BR COM1 " on Windows, " /dev/ttyUSB0 " on Linux, " /dev/cu.usbserial-1 " on macOS."
+.TP
+.I host
+Name or IP address of a Modbus/TCP device.
+.TP
+.I values
+Values to write, from the reference given by
+.BR \-r .
+Without any value, mbpoll2 reads. Two dashes
+.RB ( \-\- )
+come before the negative values.
+.IP
+For 16-bit registers, 0x10 is hexadecimal and 010 is octal.
+.SH OPTIONS
+.SS General
+.TP
+.BR \-m ", " \-\-mode " " rtu | tcp
+Protocol. By default,
+.B rtu
+if the device is COMn, /dev/... or an existing file,
+.B tcp
+otherwise.
+.TP
+.BR \-a ", " \-\-slave " \fIlist\fR"
+Slave address: 1 to 247 in RTU, 0 to 247 and 255 in TCP (default: 1). For reading, a list may be
+given: 32,33,36:40. The addresses 248 to 255 need
+.BR \-Q ,
+as 0 in RTU: it writes to all the slaves, without any response (broadcast).
+.TP
+.BR \-r ", " \-\-reference " \fIlist\fR"
+Start reference (default: 1). For reading, a list may be given: 1,5,10:20. The first reference is
+1:
+.B \-r 10
+is the address 9 of the Modbus protocol. If the manual of your device gives addresses that start
+at 0, add
+.BR \-0 .
+.TP
+.BR \-c ", " \-\-count " \fInumber\fR"
+Number of values to read, 1 to 125 (default: 1); at most 62 for 32-bit values and 31 for 64-bit
+values.
+.TP
+.BR \-t ", " \-\-type " \fItype\fR"
+Type of data (default: 4):
+.RS
+.IP "\fB0\fR" 12
+discrete output (coil)
+.IP "\fB1\fR"
+discrete input
+.IP "\fB3\fR"
+16-bit input register
+.IP "\fB4\fR"
+16-bit output (holding) register
+.PP
+The registers may be displayed in another way, e.g.
+.BR 4:float :
+.IP "\fB:int16\fR" 12
+signed integer
+.IP "\fB:hex\fR"
+hexadecimal
+.IP "\fB:string\fR"
+two characters, only for reading
+.IP "\fB:int :float\fR"
+32 bits, two registers
+.IP "\fB:int64 :uint64 :double\fR"
+64 bits, four registers
+.RE
+.TP
+.BR \-B ", " \-\-big\-endian
+For 32 and 64-bit values, the first register has the most significant bits.
+.TP
+.BR \-u ", " \-\-report\-id
+Read the description of the slave (RTU only).
+.TP
+.BR \-0 ", " \-\-pdu
+The first reference is 0 (PDU addressing) instead of 1.
+.TP
+.BR \-W ", " \-\-write\-multiple
+Write a single register with the function 16, not 6.
+.TP
+.BR \-1 ", " \-\-once
+Poll only once. By default, mbpoll2 polls until Ctrl-C.
+.TP
+.BR \-N ", " \-\-polls " \fInumber\fR"
+Stop after this number of polls.
+.TP
+.BR \-l ", " \-\-poll\-rate " \fIms\fR"
+Time between two polls in milliseconds, 100 or more (default: 1000).
+.TP
+.BR \-o ", " \-\-timeout " \fIseconds\fR"
+Time-out, 0.01 to 10 (default: 1). In TCP, it is also that of the connection.
+.TP
+.BR \-q ", " \-\-quiet
+Do not display the settings.
+.TP
+.BR \-x ", " \-\-hex\-reference
+Display the references in hexadecimal.
+.TP
+.BR \-Q ", " \-\-max\-slave
+Accept the slave addresses 0 to 255.
+.TP
+.BR \-X ", " \-\-broadcast\-reply
+Expect a response to a write request to the address 0.
+.TP
+.BR \-v ", " \-\-verbose
+Display the exchanged frames and other details.
+.TP
+.BR \-h ", " \-\-help
+Print the help and exit.
+.TP
+.BR \-V ", " \-\-version
+Print the version and exit.
+.TP
+.BR \-w ", " \-\-warranty
+Print the warranty and exit.
+.SS TCP
+.TP
+.BR \-p ", " \-\-port " \fIport\fR"
+Port number or service (default: 502).
+.SS RTU
+.TP
+.BR \-b ", " \-\-baudrate " \fInumber\fR"
+1200 to 921600 (default: 19200).
+.TP
+.BR \-d ", " \-\-databits " 8"
+Always 8: 7 is for Modbus ASCII, which is not supported.
+.TP
+.BR \-P ", " \-\-parity " " none | even | odd
+Parity (default: even).
+.TP
+.BR \-s ", " \-\-stopbits " " 1 | 2
+Stop bits: by default 1, or 2 without parity, as Modbus requires. Many devices without parity use
+only one:
+.BR "\-P none \-s 1" .
+.TP
+.BR \-R ", " \-\-rts\-after
+RS-485 driver: RTS is on after sending. Not on Windows.
+.TP
+.BR \-F ", " \-\-rts\-sending
+RS-485 driver: RTS is on when sending. Not on Windows.
+.SH EXIT STATUS
+.TP
+.B 0
+All the requests succeeded.
+.TP
+.B 1
+A request failed, the connection failed, or the command line is wrong.
+.SH EXAMPLES
+Read 10 holding registers from the reference 1 of the slave 33, every second:
+.PP
+.RS
+mbpoll2 \-a 33 \-c 10 \-b 38400 /dev/ttyUSB0
+.RE
+.PP
+Read two floats of a TCP device once, only the values:
+.PP
+.RS
+mbpoll2 \-1q \-t 4:float \-r 100 \-c 2 192.168.1.10 2>/dev/null
+.RE
+.PP
+Write four 32-bit integers from the reference 1:
+.PP
+.RS
+mbpoll2 \-t 4:int /dev/ttyUSB0 \-\- 123 \-1568 8974 \-12
+.RE
+.SH BUGS
+https://github.com/epsilonrt/mbpoll/issues
+.SH SEE ALSO
+.BR mbpoll (1)

@@ -1,0 +1,22 @@
+# Every option of the help must be in the manual page and in the completions:
+#   cmake -DPROGRAM=mbpoll2 -DSOURCE_DIR=... -P test-documentation.cmake
+execute_process(COMMAND "${PROGRAM}" -h OUTPUT_VARIABLE help RESULT_VARIABLE result)
+string(REGEX MATCHALL "\n  -[^ ], --[-a-z]+" options "${help}")
+list(LENGTH options count)
+if(NOT result EQUAL 0 OR count LESS 25)
+  message(FATAL_ERROR "${count} options found in the help")
+endif()
+
+foreach(file doc/mbpoll2.1 contrib/mbpoll2.bash contrib/_mbpoll2)
+  file(READ "${SOURCE_DIR}/${file}" text)
+  string(REPLACE "\\-" "-" text "${text}")
+  foreach(option ${options})
+    string(REGEX MATCH "(-[^ ]), (--.*)" _ "${option}")
+    set(names "${CMAKE_MATCH_1}" "${CMAKE_MATCH_2}")
+    foreach(name ${names})
+      if(NOT text MATCHES "[^-a-zA-Z]${name}[^-a-z]")
+        message(SEND_ERROR "${name} is missing in ${file}")
+      endif()
+    endforeach()
+  endforeach()
+endforeach()

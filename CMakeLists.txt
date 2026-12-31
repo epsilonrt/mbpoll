@@ -78,6 +78,13 @@ endif()
 # ---- Installation ------------------------------------------------------------
 install(TARGETS mbpoll2 mbpollctl RUNTIME DESTINATION "${CMAKE_INSTALL_BINDIR}")
 
+if(NOT WIN32)
+  install(FILES doc/mbpoll2.1 DESTINATION "${CMAKE_INSTALL_MANDIR}/man1")
+  install(FILES contrib/mbpoll2.bash
+    DESTINATION "${CMAKE_INSTALL_DATADIR}/bash-completion/completions" RENAME mbpoll2)
+  install(FILES contrib/_mbpoll2 DESTINATION "${CMAKE_INSTALL_DATADIR}/zsh/site-functions")
+endif()
+
 # The licenses of the libraries included in the programs must come with them
 install(FILES COPYING DESTINATION "${CMAKE_INSTALL_DOCDIR}")
 install(FILES 3rdparty/popl/LICENSE DESTINATION "${CMAKE_INSTALL_DOCDIR}" RENAME COPYING.popl)

@@ -38,6 +38,10 @@ foreach(program mbpoll2 mbpollctl)
   set_tests_properties(${program}-no-argument PROPERTIES WILL_FAIL TRUE)
 endforeach()
 
+# The options are described everywhere
+add_test(NAME test-documentation COMMAND ${CMAKE_COMMAND} "-DPROGRAM=$<TARGET_FILE:mbpoll2>"
+  "-DSOURCE_DIR=${PROJECT_SOURCE_DIR}" -P "${CMAKE_CURRENT_SOURCE_DIR}/test-documentation.cmake")
+
 # The version found from the tags
 add_test(NAME test-version COMMAND ${CMAKE_COMMAND}
   "-DSOURCE_DIR=${PROJECT_SOURCE_DIR}" "-DWORK_DIR=${CMAKE_CURRENT_BINARY_DIR}/version"

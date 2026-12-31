@@ -26,8 +26,9 @@ dpkg-deb -x "$deb" "$tmp"
 # Nothing else: it must install next to mbpoll 1 and libmodbuspp
 found=$(cd "$tmp" && find . ! -type d | LC_ALL=C sort | xargs)
 doc=./usr/share/doc/mbpoll2
-expected="./usr/bin/mbpoll2 ./usr/bin/mbpollctl $doc/COPYING $doc/COPYING.libmodbus"
+expected="./usr/bin/mbpoll2 ./usr/bin/mbpollctl ./usr/share/bash-completion/completions/mbpoll2 $doc/COPYING $doc/COPYING.libmodbus"
 expected+=" $doc/COPYING.libmodbuspp $doc/COPYING.nlohmann-json $doc/COPYING.popl"
+expected+=" ./usr/share/man/man1/mbpoll2.1 ./usr/share/zsh/site-functions/_mbpoll2"
 [ "$found" = "$expected" ] || fail "unexpected files: $found"
 
 for program in mbpoll2 mbpollctl; do
