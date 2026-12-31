@@ -29,18 +29,22 @@ A layer only uses those below it. mbpoll-core knows neither program.
 |---|---|---|---|
 | `Program` | `src/core` | Common options, errors, exit code. Base class of both programs | done |
 | `SyntaxError` | `src/core` | Wrong command line | done |
-| `Mbpoll2` | `src/mbpoll2` | Options of mbpoll2; starts the master, the server or the router | started |
+| `DataType` | `src/core` | Size, word order, display and parsing of a type: `int16`, `float`, `int64`... | done |
+| `Mbpoll2` | `src/mbpoll2` | Starts the master, the server or the router | master |
+| `MasterOptions` | `src/mbpoll2` | Options of the master: checks them and gives a `Settings` | done, except the GPIO pin of `-R` and `-F` |
+| `Settings` | `src/mbpoll2` | What to do: a plain structure, without parsing | done |
+| `Poller` | `src/mbpoll2` | Reads and writes as a master, with the polling loop | done |
+| `TextOutput` | `src/mbpoll2` | Display of the values and of the messages | done |
 | `Mbpollctl` | `src/mbpollctl` | Commands of mbpollctl | started |
+
+Two simple functions do not need a class: `core/number.h` reads the numbers and the lists such as `32,33,36:40`, and `mbpoll2/batch.h` groups the references read by the same request.
 
 Planned, to be adjusted when they are written:
 
 | Class | Role | Version |
 |---|---|---|
-| `Settings` | Checked result of the options of mbpoll2: a plain structure, without parsing | alpha.1 |
-| `NumberList` | Lists such as `32,33,36:40`, read as mbpoll 1 does | alpha.1 |
-| `DataType` | Size, word order, reading and writing of a type: `int16`, `float`, `int64`... | alpha.1 |
-| `Poller` | Reads and writes as a master, with the polling loop | alpha.1 |
-| `Output`, `TextOutput` | Display of the values; then `JsonOutput` and `CsvOutput` | alpha.1, alpha.3 |
+| `Output` | Interface of `TextOutput`, `JsonOutput` and `CsvOutput` | alpha.3 |
+| `RtsPin` | Direction of a RS-485 driver given by a GPIO pin | alpha.1 |
 | `Service` | Server or router in service, whose loop also answers `mbpollctl` | alpha.2 |
 | `Daemon`, `Log` | Background process, log file | alpha.2 |
 | `Registry` | Numbers and files of the running instances | alpha.2 |
@@ -49,3 +53,5 @@ Planned, to be adjusted when they are written:
 ## Tests
 
 Each class has its test in `tests/`, written with `check.h`. The tests need no hardware: a Modbus server runs in the test, or at the other end of a pseudo-terminal.
+
+`tests/compare-with-mbpoll1` runs the same commands with mbpoll 1 and mbpoll2, and compares the values, the errors, what is written in the slave and the exit codes. It is one of the tests with `-DMBPOLL1=/usr/bin/mbpoll` (Linux and macOS). Add a command to it with each option of mbpoll 1 that changes.

@@ -4,11 +4,25 @@ add_executable(test-program test-program.cpp)
 target_link_libraries(test-program PRIVATE mbpoll2-app mbpollctl-app)
 add_test(NAME test-program COMMAND test-program)
 
-foreach(test test-number test-data-type)
+foreach(test test-number test-data-type test-batch test-master-options test-poller)
   add_executable(${test} ${test}.cpp)
-  target_link_libraries(${test} PRIVATE mbpoll-core)
+  target_link_libraries(${test} PRIVATE mbpoll2-app)
   add_test(NAME ${test} COMMAND ${test})
 endforeach()
+# Its simulated serial line needs pseudo-terminals
+if(UNIX AND NOT MBPOLL_SYSTEM_MODBUSPP)
+  target_compile_definitions(test-poller PRIVATE MBPOLL_TEST_RTU)
+  target_include_directories(test-poller PRIVATE "${PROJECT_SOURCE_DIR}/3rdparty/libmodbuspp/tests")
+
+  # The same commands with mbpoll 1, if it is installed: -DMBPOLL1=/usr/bin/mbpoll
+  add_executable(run-device run-device.cpp)
+  target_link_libraries(run-device PRIVATE ${MBPOLL_MODBUSPP})
+  target_include_directories(run-device PRIVATE "${PROJECT_SOURCE_DIR}/3rdparty/libmodbuspp/tests")
+  if(MBPOLL1)
+    add_test(NAME compare-with-mbpoll1 COMMAND "${CMAKE_CURRENT_SOURCE_DIR}/compare-with-mbpoll1"
+      ${MBPOLL1} $<TARGET_FILE:mbpoll2> $<TARGET_FILE:run-device>)
+  endif()
+endif()
 
 # The Modbus library included in the programs works: a master and a server in the same program
 add_executable(test-modbuspp test-modbuspp.cpp)

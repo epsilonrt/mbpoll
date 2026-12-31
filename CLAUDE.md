@@ -4,7 +4,7 @@ Instructions for Claude Code, shared by all the developers. Put your personal on
 
 Modbus command line utility (RTU and TCP) for Linux, macOS and Windows: master, server and router, plus `mbpollctl` to control the running servers and routers. Read `ROADMAP.md` before any design choice: it gives the content, the syntax and the accepted differences from mbpoll 1.
 
-**State:** C++ skeleton. Both programs only know `-h`, `-V` and `-w`. `doc/mbpoll.1` and `contrib/` still come from mbpoll 1: they are not installed, and will be adapted with the options.
+**State:** `mbpoll2` reads and writes as a master, with the options of mbpoll 1, except the GPIO pin of `-R` and `-F`. The server, the router and `mbpollctl` are not written yet.
 
 ## Build and test
 
