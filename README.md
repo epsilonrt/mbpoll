@@ -2,7 +2,7 @@
 
 Copyright © 2015-2026 Pascal JEAN, All rights reserved.
 
-> **Version 2 is under development: there is nothing to install yet.** For the stable version, see [mbpoll 1](https://github.com/epsilonrt/mbpoll/tree/master).
+> **Version 2 is under development.** It has no release yet, but `mbpoll2` can already be [built](#build) and tried as a master. For the stable version, see [mbpoll 1](https://github.com/epsilonrt/mbpoll/tree/master).
 
 ---
 
@@ -12,18 +12,66 @@ Copyright © 2015-2026 Pascal JEAN, All rights reserved.
   <img src="doc/modbus.png" alt="Modbus Logo" align="right" valign="top">
 </a>
 
-mbpoll 2 is a command line utility to communicate with Modbus devices (RTU or TCP), on Linux, macOS and Windows. It keeps the command line of mbpoll 1, and will also:
+mbpoll 2 is a command line utility to communicate with Modbus devices (RTU or TCP), on Linux, macOS and Windows. It keeps the command line of mbpoll 1, and is built on [libmodbuspp](https://github.com/epsilonrt/libmodbuspp).
 
-- run Modbus servers and routers described by JSON files
-- control them while they run, with `mbpollctl`
-- read and write 64-bit values
-- write its output in JSON or CSV
-
-It is built on [libmodbuspp](https://github.com/epsilonrt/libmodbuspp).
+| Feature | State |
+|---|---|
+| Read and write as a master, with the options of mbpoll 1 | done, except a GPIO pin for `-R` and `-F` |
+| 64-bit values: `int64`, `uint64`, `double` | done |
+| Number of polls: `-N` | done |
+| Modbus servers and routers described by JSON files | planned |
+| `mbpollctl`, to control them while they run | planned |
+| Output in JSON or CSV, RTU over TCP, any function code | planned |
 
 The [roadmap](ROADMAP.md) gives the content, the dates and the differences from mbpoll 1. The first stable release is planned for 1 July 2027. It will install next to mbpoll 1, under the name `mbpoll2`.
 
 > **Note:** mbpoll's output syntax and command line option syntax is similar to the original modpoll command line program published by proconX. However mbpoll is a completely independent project and based on different source code than the original modpoll program. mbpoll is distributed under the GPL license, but the original modpoll program is not covered by the GPL license.
+
+## Build
+
+You need git, CMake 3.16 or later and a C++17 compiler (GCC, Clang, MSVC or MinGW). The libraries are included.
+
+```sh
+git clone --recursive -b v2-dev https://github.com/epsilonrt/mbpoll.git mbpoll2
+cd mbpoll2
+cmake -S . -B build -DCMAKE_BUILD_TYPE=Release
+cmake --build build --config Release --parallel
+ctest --test-dir build -C Release --output-on-failure
+```
+
+The programs are in `build/bin`, or `build/bin/Release` with Visual Studio. They can be used without being installed.
+
+## Examples
+
+Read 4 holding registers of the slave 10, once, on a serial port at 38400 bauds with an even parity:
+
+```sh
+mbpoll2 -1 -a 10 -b 38400 -P even -r 1 -c 4 /dev/ttyUSB0
+```
+
+Read two 32-bit floats in the input registers of a TCP device, 5 times, once per second:
+
+```sh
+mbpoll2 -N 5 -t 3:float -r 1 -c 2 192.168.1.10
+```
+
+Only keep the values, the settings and the messages go to the standard error:
+
+```sh
+mbpoll2 -1 -t 4:int64 -r 1 192.168.1.10 2>/dev/null
+```
+
+Write in the holding registers 1 and 2. The values follow the device; `--` is needed when one of them is negative:
+
+```sh
+mbpoll2 -t 4:int16 -r 1 192.168.1.10 -- -5 12
+```
+
+By default, the slave address is 1, the serial port is at 19200 bauds with an even parity, and the first register of a 32-bit or 64-bit value has its least significant bits (`-B` for the opposite). `mbpoll2 -h` displays all the options, described in the [manual page](doc/mbpoll2.1).
+
+## Coming from mbpoll 1
+
+Your commands work with `mbpoll2`, with the same values displayed. The few differences are listed in the [roadmap](ROADMAP.md#differences-from-mbpoll-1). Any other difference is a bug: please [report it](https://github.com/epsilonrt/mbpoll/issues).
 
 ## Contributing
 
