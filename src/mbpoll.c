@@ -1246,11 +1246,11 @@ vUsage (FILE * stream, int exit_msg) {
            "                ModBus requires 2 stop bits without parity (-P none -s 2). Many\n"
            "                devices use only one: -P none alone gives 1 stop bit\n"
 #ifdef MBPOLL_GPIO_RTS
-           "  -R [#]        RS-485 mode (/RTS on (0) after sending)\n"
+           "  -R [#]        RS-485 mode (/RTS on (0) after sending, high when sending)\n"
            "                 Optional parameter for the GPIO RTS pin number, without space:\n"
            "                 piduino iNo number given by 'pido readall', not the GPIO\n"
            "                 number (GPIO4 is -R7 on a Raspberry Pi)\n"
-           "  -F [#]        RS-485 mode (/RTS on (0) when sending)\n"
+           "  -F [#]        RS-485 mode (/RTS on (0) when sending, high after sending)\n"
            "                 Optional parameter for the GPIO RTS pin number, as for -R\n"
 #else
            "  -R            RS-485 mode (/RTS on (0) after sending)\n"

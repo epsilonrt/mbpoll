@@ -247,7 +247,8 @@ Many devices use only one stop bit all the same, and
 alone gives 1 stop bit.
 .TP
 .BR \-R " [" \fIpin\fP "]"
-RS\-485 mode. /RTS is on (active low) after sending.
+RS\-485 mode. /RTS is on (active low) after sending: its level is high when
+sending. This is the option for a driver whose DE input is high to send.
 An optional parameter, without space, specifies the GPIO pin number for RTS
 (only available when compiled with GPIO RTS support). This is the iNo number of
 piduino, given by
@@ -257,9 +258,14 @@ not the number of the GPIO: GPIO4 is
 on a Raspberry Pi.
 .TP
 .BR \-F " [" \fIpin\fP "]"
-RS\-485 mode. /RTS is on (active low) when sending.
+RS\-485 mode. /RTS is on (active low) when sending: its level is low when
+sending, for a driver with an inverter.
 The optional parameter is the same as for
 .BR \-R .
+Before mbpoll 1.5.11, the GPIO pin was high when sending with both options: use
+.B \-R
+if your driver worked with
+.BR \-F .
 .SH OTHER OPTIONS
 .TP
 .B \-h
