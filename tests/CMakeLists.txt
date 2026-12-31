@@ -4,6 +4,12 @@ add_executable(test-program test-program.cpp)
 target_link_libraries(test-program PRIVATE mbpoll2-app mbpollctl-app)
 add_test(NAME test-program COMMAND test-program)
 
+foreach(test test-number test-data-type)
+  add_executable(${test} ${test}.cpp)
+  target_link_libraries(${test} PRIVATE mbpoll-core)
+  add_test(NAME ${test} COMMAND ${test})
+endforeach()
+
 # The Modbus library included in the programs works: a master and a server in the same program
 add_executable(test-modbuspp test-modbuspp.cpp)
 target_link_libraries(test-modbuspp PRIVATE ${MBPOLL_MODBUSPP})

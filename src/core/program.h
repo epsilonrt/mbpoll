@@ -2,19 +2,14 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #pragma once
 
+#include "core/syntax-error.h"
+
 #include <iosfwd>
 #include <popl.hpp>
-#include <stdexcept>
 #include <string>
 #include <vector>
 
 namespace mbpoll {
-
-  // Wrong command line: the message ends with an invitation to read the help
-  class SyntaxError : public std::runtime_error {
-    public:
-      using std::runtime_error::runtime_error;
-  };
 
   // What mbpoll2 and mbpollctl have in common: options -h, -V and -w, errors, exit code.
   //
