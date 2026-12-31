@@ -8,5 +8,3 @@ cmake --build build --parallel "$(nproc)"
 ctest --test-dir build --output-on-failure
 cd build
 cpack -G DEB
-# On ARM, libpiduino stops any program run on a machine that is not a supported board
-if [ "$(dpkg --print-architecture)" = amd64 ]; then ./bin/mbpoll -V; fi

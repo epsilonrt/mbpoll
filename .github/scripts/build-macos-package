@@ -1,54 +1,23 @@
 #!/bin/bash
-# Build the macOS packages in build/, for Intel and Apple Silicon, with libmodbus
-# included: build-macos-package
+# Build and test the macOS packages in build/, for Intel and Apple Silicon
 set -euo pipefail
-# Same version as the Debian and Windows packages
-modbus=3.1.11
-modbus_sha256=a7a2c4f6e7e3c9bd49a574e9f30f6f87b8f162a58c7a67cb1c75470991b7680a
-modbus_url=https://github.com/stephane/libmodbus/releases/download/v$modbus/libmodbus-$modbus.tar.gz
 # First macOS for Apple Silicon
 export MACOSX_DEPLOYMENT_TARGET=11.0
-tmp=$(mktemp -d); trap 'rm -rf "$tmp"' EXIT
-root=$tmp/root; mkdir -m 755 "$root"
+root=$(mktemp -d); trap 'rm -rf "$root"' EXIT
+# mktemp gives 700, which the package would apply to /
+chmod 755 "$root"
 
-curl -fsSL --retry 3 -o "$tmp/libmodbus.tar.gz" "$modbus_url"
-echo "$modbus_sha256  $tmp/libmodbus.tar.gz" | shasum -a 256 -c -
-tar -xzf "$tmp/libmodbus.tar.gz" -C "$tmp"
-( cd "$tmp/libmodbus-$modbus"
-  # The architectures are in CC: libtool drops one of them from CFLAGS
-  ./configure --prefix="$tmp/deps" --enable-static --disable-shared --disable-tests \
-    --disable-dependency-tracking \
-    CC="cc -arch arm64 -arch x86_64" \
-    CFLAGS="-O2 -mmacosx-version-min=$MACOSX_DEPLOYMENT_TARGET"
-  make -j4 install )
-
-# Only our libmodbus, even if the system has another one
-export PKG_CONFIG_LIBDIR=$tmp/deps/lib/pkgconfig
-unset PKG_CONFIG_PATH
 cmake -S . -B build -DCMAKE_BUILD_TYPE=Release \
   "-DCMAKE_OSX_ARCHITECTURES=arm64;x86_64" \
   -DCMAKE_OSX_DEPLOYMENT_TARGET=$MACOSX_DEPLOYMENT_TARGET \
   -DCMAKE_INSTALL_PREFIX=/usr/local
 cmake --build build --parallel 4
 ctest --test-dir build --output-on-failure
+DESTDIR=$root cmake --install build --strip
 
-DESTDIR=$root cmake --install build
-doc=$root/usr/local/share/doc/mbpoll; mkdir -p "$doc"
-cp COPYING "$doc/COPYING"
-cp "$tmp/libmodbus-$modbus/COPYING.LESSER" "$doc/COPYING.libmodbus"
-cat > "$doc/README.licenses" <<EOF
-mbpoll is published under the GPL version 3 or later, see COPYING.
-Source code: https://github.com/epsilonrt/mbpoll/releases
-
-This program includes libmodbus $modbus, not modified, published under the LGPL
-version 2.1 or later, see COPYING.libmodbus.
-Source code: $modbus_url
-SHA-256: $modbus_sha256
-EOF
-
-version=$(awk '$2 ~ /^VERSION_(MAJOR|MINOR|PATCH)$/ { v = v (v == "" ? "" : ".") $3 } END { print v }' build/version-git.h)
-name=mbpoll_${version}_macos_universal
-rm -f build/mbpoll_*.pkg build/mbpoll_*.tar.gz
-pkgbuild --root "$root" --identifier fr.epsilonrt.mbpoll --version "$version" \
+version=$(build/bin/mbpoll2 -V)
+name=mbpoll2_${version}_macos_universal
+rm -f build/mbpoll2_*.pkg build/mbpoll2_*.tar.gz
+pkgbuild --root "$root" --identifier fr.epsilonrt.mbpoll2 --version "$version" \
   --install-location / "build/$name.pkg"
 tar -czf "build/$name.tar.gz" -C "$root" .
