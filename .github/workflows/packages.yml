@@ -108,7 +108,7 @@ jobs:
 
   # One package for Intel and Apple Silicon
   macos:
-    name: macOS
+    name: macOS package
     runs-on: macos-15
 
     steps:
@@ -159,7 +159,7 @@ jobs:
         done
 
   windows:
-    name: Windows
+    name: Windows package
     runs-on: windows-latest
 
     steps:
