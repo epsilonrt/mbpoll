@@ -1,0 +1,6 @@
+[submodule "3rdparty/popl"]
+	path = 3rdparty/popl
+	url = https://github.com/epsilonrt/popl.git
+[submodule "3rdparty/libmodbuspp"]
+	path = 3rdparty/libmodbuspp
+	url = https://github.com/epsilonrt/libmodbuspp.git

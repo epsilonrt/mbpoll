@@ -4,7 +4,16 @@ Instructions for Claude Code, shared by all the developers. Put your personal on
 
 Modbus command line utility (RTU and TCP) for Linux, macOS and Windows: master, server and router, plus `mbpollctl` to control the running servers and routers. Read `ROADMAP.md` before any design choice: it gives the content, the syntax and the accepted differences from mbpoll 1.
 
-**State:** the C++ code has not started. The sources, CMake files and workflows of this branch still come from mbpoll 1 and will be replaced.
+**State:** C++ skeleton. Both programs only know `-h`, `-V` and `-w`. `doc/mbpoll.1` and `contrib/` still come from mbpoll 1: they are not installed, and will be adapted with the options.
+
+## Build and test
+
+```sh
+git submodule update --init --recursive
+cmake -S . -B build && cmake --build build --parallel && ctest --test-dir build --output-on-failure
+```
+
+`-DCMAKE_BUILD_TYPE=Debug -DMBPOLL_SANITIZERS=ON` finds memory errors. The version comes from the tags `v2.*`, see `cmake/MbpollVersion.cmake`.
 
 ## Branches
 
@@ -20,6 +29,7 @@ Modbus command line utility (RTU and TCP) for Linux, macOS and Windows: master, 
 - The options are parsed with [our fork of popl](https://github.com/epsilonrt/popl), for both programs.
 - The same code for the three systems: isolate what depends on the system, and keep it small. MSVC, MinGW, GCC and Clang must all build it.
 - The program must not need root privileges, nor be installed setuid.
+- Small classes with one role each, not one large file: read `doc/architecture.md` before adding a class, and update it.
 - C++17, 2-space indentation, comments and messages in English.
 - Each fix comes with a test that fails without it.
 

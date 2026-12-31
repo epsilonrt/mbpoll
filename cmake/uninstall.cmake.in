@@ -1,0 +1,10 @@
+# Removes the files installed from this build directory
+set(manifest "@CMAKE_BINARY_DIR@/install_manifest.txt")
+if(NOT EXISTS "${manifest}")
+  message(FATAL_ERROR "Nothing is installed from this directory: no ${manifest}")
+endif()
+file(STRINGS "${manifest}" files)
+foreach(file ${files})
+  message(STATUS "Removing $ENV{DESTDIR}${file}")
+  file(REMOVE "$ENV{DESTDIR}${file}")
+endforeach()

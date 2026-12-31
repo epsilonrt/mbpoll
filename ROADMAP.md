@@ -81,6 +81,7 @@ mbpollctl log 1 -f
 - Without `-m`, only `COMn`, `/dev/...` and existing files are serial ports. `server1` or `plc.example.com` are now hosts.
 - `-c` is refused, with a message, when it is too large for the data type or given with a list of references.
 - `-d 7` is refused: 7 data bits are only for Modbus ASCII, which is not supported.
+- `-V` displays the whole version, `2.0.0` or `2.0.0-alpha.1`. mbpoll 1 writes `1.5-10` for 1.5.10.
 - The support of ChipIo (`-i`, `-n`), which needs a special build, is removed. It remains in mbpoll 1.
 
 Any other difference is a bug: please [report it](https://github.com/epsilonrt/mbpoll/issues).

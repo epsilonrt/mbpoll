@@ -1,2 +1,2 @@
-# Replaced by the version in the source archives, see cmake/GitVersion.cmake
+# Replaced by the version in the source archives, see cmake/MbpollVersion.cmake
 cmake/version.txt export-subst
