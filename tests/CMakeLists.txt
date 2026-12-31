@@ -15,6 +15,15 @@ target_include_directories(test_utils PRIVATE ../src)
 target_compile_definitions(test_utils PRIVATE SKIP_FAILURE_EXIT)
 add_test(NAME test_utils COMMAND test_utils)
 
+# Levels of the GPIO pin used for RTS, with a fake piduino library. Not on
+# Windows, which has no GPIO pin
+if(UNIX)
+  add_executable(test_custom_rts test_custom_rts.c ../src/custom-rts.c)
+  target_include_directories(test_custom_rts PRIVATE include ../src)
+  target_compile_definitions(test_custom_rts PRIVATE MBPOLL_GPIO_RTS)
+  add_test(NAME test_custom_rts COMMAND test_custom_rts)
+endif()
+
 # These tests use assert(), which Release mode disables
 target_compile_options(test_serial PRIVATE -UNDEBUG)
 target_compile_options(test_utils PRIVATE -UNDEBUG)

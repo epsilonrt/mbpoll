@@ -20,7 +20,6 @@
 
 // -----------------------------------------------------------------------------
 static int _num = -1;
-static int _rev = false;
 
 
 // -----------------------------------------------------------------------------
@@ -28,9 +27,9 @@ int
 init_custom_rts (int num, int act) {
   
   _num = num;
-  _rev = !act;
   pinMode (_num, OUTPUT);
-  set_custom_rts (NULL, false);
+  /* The line is free: RTS is on with -R, off with -F */
+  set_custom_rts (NULL, !act);
   return 0;
 }
 
@@ -38,7 +37,9 @@ init_custom_rts (int num, int act) {
 void
 set_custom_rts (modbus_t *ctx, int on) {
 
-  digitalWrite (_num, (on != 0) ^ _rev);
+  /* RTS is active low, as the signal of a serial port: with -R, the pin is high
+     when sending; with -F, it is low */
+  digitalWrite (_num, on ? LOW : HIGH);
 }
 // -----------------------------------------------------------------------------
 #endif /* MBPOLL_GPIO_RTS defined */
