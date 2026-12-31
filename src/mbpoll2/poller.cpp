@@ -20,7 +20,7 @@ namespace mbpoll {
     configure();
     open();
     if (!m_settings.quiet) {
-      m_output.settings();
+      m_output.settings (m_rtsPin ? m_rtsPin->description() : "");
     }
     if (m_settings.reportSlaveId) {
       reportSlaveId();
@@ -64,8 +64,19 @@ namespace mbpoll {
     // Also that of the connection in TCP
     m_master.setResponseTimeout (m_settings.timeout);
 
-    if (m_settings.rts != Rts::None && m_settings.mode == Mode::Rtu &&
-        !m_master.rtu().setRts (m_settings.rts == Rts::Sending ? Modbus::RtsUp : Modbus::RtsDown)) {
+    if (m_settings.rts != Rts::None && m_settings.mode == Mode::Rtu) {
+      configureRts();
+    }
+  }
+
+  void Poller::configureRts() {
+    if (m_settings.rtsPin) {
+      m_rtsPin = std::make_unique<RtsPin> (*m_settings.rtsPin, m_settings.rts);
+      if (!m_master.rtu().setCustomRts ([this] (bool on) { m_rtsPin->set (on); })) {
+        throw std::runtime_error ("Cannot use a GPIO line for RTS: " + Modbus::Device::lastError());
+      }
+    }
+    if (!m_master.rtu().setRts (m_settings.rts == Rts::Sending ? Modbus::RtsUp : Modbus::RtsDown)) {
       m_output.message ("Warning: RTS cannot be used on this system, -R and -F have no effect");
     }
   }
@@ -74,7 +85,7 @@ namespace mbpoll {
     if (!m_master.open()) {
       if (!m_settings.quiet) {
         // The settings, default values included, help to find the reason
-        m_output.link();
+        m_output.link (m_rtsPin ? m_rtsPin->description() : "");
       }
       throw std::runtime_error ("Connection failed: " + m_master.openError());
     }

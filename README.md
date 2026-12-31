@@ -16,7 +16,7 @@ mbpoll 2 is a command line utility to communicate with Modbus devices (RTU or TC
 
 | Feature | State |
 |---|---|
-| Read and write as a master, with the options of mbpoll 1 | done, except a GPIO pin for `-R` and `-F` |
+| Read and write as a master, with the options of mbpoll 1 | done |
 | 64-bit values: `int64`, `uint64`, `double` | done |
 | Number of polls: `-N` | done |
 | Modbus servers and routers described by JSON files | planned |

@@ -2,10 +2,12 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #pragma once
 
+#include "mbpoll2/rts-pin.h"
 #include "mbpoll2/settings.h"
 #include "mbpoll2/text-output.h"
 
 #include <functional>
+#include <memory>
 #include <modbuspp.h>
 #include <vector>
 
@@ -23,6 +25,7 @@ namespace mbpoll {
 
     private:
       void configure();
+      void configureRts();
       void open();
       void read();
       void readSlave (Modbus::Slave &slave);
@@ -36,6 +39,7 @@ namespace mbpoll {
       const Settings &m_settings;
       TextOutput &m_output;
       const std::function<bool()> m_stopped;
+      std::unique_ptr<RtsPin> m_rtsPin; // used by m_master, destroyed after it
       Modbus::Master m_master;
       Statistics m_statistics;
       // Values of a request

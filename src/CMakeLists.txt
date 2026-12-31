@@ -5,8 +5,13 @@ target_include_directories(mbpoll-core PUBLIC
   "${CMAKE_CURRENT_SOURCE_DIR}" "${CMAKE_CURRENT_BINARY_DIR}")
 target_link_libraries(mbpoll-core PUBLIC popl::popl ${MBPOLL_MODBUSPP})
 
+if(CMAKE_SYSTEM_NAME STREQUAL "Linux")
+  set(rts_pin mbpoll2/rts-pin-linux.cpp)
+else()
+  set(rts_pin mbpoll2/rts-pin-none.cpp)
+endif()
 add_library(mbpoll2-app STATIC mbpoll2/batch.cpp mbpoll2/master-options.cpp
-  mbpoll2/mbpoll2.cpp mbpoll2/poller.cpp mbpoll2/text-output.cpp)
+  mbpoll2/mbpoll2.cpp mbpoll2/poller.cpp ${rts_pin} mbpoll2/text-output.cpp)
 target_link_libraries(mbpoll2-app PUBLIC mbpoll-core)
 add_executable(mbpoll2 mbpoll2/main.cpp)
 target_link_libraries(mbpoll2 PRIVATE mbpoll2-app)

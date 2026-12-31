@@ -86,6 +86,8 @@ mbpollctl log 1 -f
 - `-R` and `-F` cannot be used together. mbpoll 1 uses the last one.
 - The exit code is 1 when `-u` fails. It is 0 with mbpoll 1.
 - The line `-- Polling slave` is a message, on the standard error. With several slaves, it goes to the standard output with the values, which have no meaning without it.
+- `-R` and `-F` followed by a number: it is that of the line of `/dev/gpiochip0`, on all boards, and `-R1:7` is the line 7 of `/dev/gpiochip1`. mbpoll 1 uses the iNo numbers of piduino: `-R11` of mbpoll 1 is `-R7` on a Raspberry Pi (GPIO7). Neither piduino nor setuid root is needed any more, but the user must be in the group of `/dev/gpiochip*`. Linux only. The manual page explains how to find the number.
+- `-F` followed by a number gives a low level when sending, as `-F` alone. mbpoll 1.5.10 and earlier give a high level with both `-R` and `-F`: replace `-F` by `-R` if your driver sends with a high level.
 - The support of ChipIo (`-i`, `-n`), which needs a special build, is removed. It remains in mbpoll 1.
 
 Any other difference is a bug: please [report it](https://github.com/epsilonrt/mbpoll/issues).

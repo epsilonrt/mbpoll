@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // The program against a Modbus server, in TCP and on a simulated serial line
 #include "device.h"
+#include "fake-rts-pin.h"
 #include "mbpoll2/mbpoll2.h"
 #ifdef MBPOLL_TEST_RTU
 #include <serial-line.h>
@@ -137,6 +138,17 @@ int main() {
     Result r = run ({"-u", "-a", "10", "-b", "115200", line.port (1)});
     CHECK (contains (r.err, "report slave id"));
     CHECK (r.code == 0 ? contains (r.out, "Status: On") : contains (r.err, "Report slave ID failed"));
+
+    // A GPIO line gives the direction: high when sending with -R, low with -F, and in reception
+    // before the first request and after the last one
+    r = run ({"-N2", "-l100", "-R7", "-a", "10", "-b", "115200", line.port (1)});
+    CHECK (r.code == 0 && r.out == "[1]: \t1010\n[1]: \t1010\n");
+    CHECK (contains (r.err, "RTS...................: fake0 line 7, high when sending\n"));
+    CHECK (rtsLevels == "LHLHL.");
+    r = run ({"-1", "-F1:12", "-a", "10", "-b", "115200", line.port (1)});
+    CHECK (r.code == 0 && r.out == "[1]: \t1010\n");
+    CHECK (contains (r.err, "RTS...................: fake1 line 12, low when sending\n"));
+    CHECK (rtsLevels == "HLH.");
 
     // A slave that does not exist
     r = run ({"-1", "-o", "0.2", "-a", "20", "-b", "115200", line.port (1)});

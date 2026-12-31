@@ -27,6 +27,12 @@ namespace mbpoll {
     Sending       // -F: RTS is on during the transmission
   };
 
+  // A GPIO line, with the numbers of the Linux kernel: /dev/gpiochipN and the line of this chip
+  struct GpioLine {
+    int chip;
+    int offset;
+  };
+
   // What to do, once the command line is checked
   struct Settings {
     // Link
@@ -37,6 +43,7 @@ namespace mbpoll {
     char parity = 'E';
     int stopbits = 1;
     Rts rts = Rts::None;
+    std::optional<GpioLine> rtsPin; // instead of the RTS signal of the port
     double timeout = 1.0;         // s
     bool maxSlaveQuirk = false;
     bool broadcastReplyQuirk = false;

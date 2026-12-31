@@ -44,7 +44,7 @@ namespace mbpoll {
           "under certain conditions; type 'mbpoll2 -w' for details.\n" << std::endl;
   }
 
-  void TextOutput::link() {
+  void TextOutput::link (const std::string &rtsPin) {
     const std::string times = print ("t/o %.2f s, poll rate %d ms", m_settings.timeout,
                                      m_settings.pollRate);
 
@@ -52,6 +52,10 @@ namespace mbpoll {
     if (m_settings.mode == Mode::Rtu) {
       m_err << ", " << m_settings.baudrate << "-8" << m_settings.parity << m_settings.stopbits
             << "\n                        " << times;
+      if (!rtsPin.empty()) {
+        m_err << "\nRTS...................: " << rtsPin << ", "
+              << (m_settings.rts == Rts::Sending ? "low" : "high") << " when sending";
+      }
     }
     else {
       m_err << ", port " << m_settings.service << ", " << times;
@@ -59,12 +63,12 @@ namespace mbpoll {
     m_err << std::endl;
   }
 
-  void TextOutput::settings() {
+  void TextOutput::settings (const std::string &rtsPin) {
     m_err << "Protocol configuration: Modbus " << (m_settings.mode == Mode::Rtu ? "RTU" : "TCP");
     if (m_settings.reportSlaveId) {
       m_err << "\nSlave configuration...: address = " << m_settings.slaves.front()
             << ", report slave id" << std::endl;
-      link();
+      link (rtsPin);
       return;
     }
     m_err << "\nSlave configuration...: address = " << toText (m_settings.slaves)
@@ -75,7 +79,7 @@ namespace mbpoll {
     else {
       m_err << m_settings.references.front() << ", count = " << m_settings.count << std::endl;
     }
-    link();
+    link (rtsPin);
     m_err << "Data type.............: ";
     if (isBits (m_settings.table)) {
       m_err << tableName (m_settings.table);

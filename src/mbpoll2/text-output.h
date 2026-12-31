@@ -23,8 +23,8 @@ namespace mbpoll {
       TextOutput (const Settings &settings, std::ostream &out, std::ostream &err);
 
       void hello();
-      void settings();
-      void link();
+      void settings (const std::string &rtsPin = "");
+      void link (const std::string &rtsPin = "");
       void polling (int slave);
       void registers (int reference, const uint16_t *values);
       void bits (int reference, const bool *values);

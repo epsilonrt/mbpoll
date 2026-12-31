@@ -4,11 +4,13 @@ add_executable(test-program test-program.cpp)
 target_link_libraries(test-program PRIVATE mbpoll2-app mbpollctl-app)
 add_test(NAME test-program COMMAND test-program)
 
-foreach(test test-number test-data-type test-batch test-master-options test-poller)
+foreach(test test-number test-data-type test-batch test-master-options test-poller test-rts-pin)
   add_executable(${test} ${test}.cpp)
   target_link_libraries(${test} PRIVATE mbpoll2-app)
   add_test(NAME ${test} COMMAND ${test})
 endforeach()
+# Its RtsPin replaces that of the library: no line of the computer is used
+target_sources(test-poller PRIVATE fake-rts-pin.cpp)
 # Its simulated serial line needs pseudo-terminals
 if(UNIX AND NOT MBPOLL_SYSTEM_MODBUSPP)
   target_compile_definitions(test-poller PRIVATE MBPOLL_TEST_RTU)

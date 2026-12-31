@@ -68,7 +68,20 @@ static void link() {
   CHECK (parse ({"-R", "COM1"}).rts == Rts::AfterSending);
   CHECK (parse ({"-1F", "COM1"}).rts == Rts::Sending);
   CHECK (refuses ({"-R", "-F", "COM1"}, "together"));
-  CHECK (refuses ({"-1R7", "COM1"}, "GPIO"));
+
+  // The port, or a GPIO line: LINE or CHIP:LINE, never the next argument
+  CHECK (!parse ({"-R", "COM1"}).rtsPin);
+  s = parse ({"-1R7", "COM1"});
+  CHECK (s.rts == Rts::AfterSending && s.rtsPin && s.rtsPin->chip == 0 && s.rtsPin->offset == 7);
+  s = parse ({"-F1:203", "COM1"});
+  CHECK (s.rts == Rts::Sending && s.rtsPin && s.rtsPin->chip == 1 && s.rtsPin->offset == 203);
+  s = parse ({"--rts-after=1:08", "COM1"});
+  CHECK (s.rtsPin && s.rtsPin->chip == 1 && s.rtsPin->offset == 8);
+  CHECK (refuses ({"-RGPIO7", "COM1"}, "GPIO line"));
+  CHECK (refuses ({"-R-1", "COM1"}, "GPIO line"));
+  CHECK (refuses ({"-R1:", "COM1"}, "GPIO line"));
+  CHECK (refuses ({"-R:7", "COM1"}, "GPIO chip"));
+  CHECK (refuses ({"-R1:2:3", "COM1"}, "GPIO line"));
 }
 
 static void reading() {

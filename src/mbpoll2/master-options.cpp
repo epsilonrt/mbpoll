@@ -104,9 +104,14 @@ namespace mbpoll {
     m_parity = text ("P", "parity", "rtu: none, even or odd. Many devices without parity use\n"
                      "only one stop bit: -P none -s 1", "even");
     m_rtsAfter = parser.add<popl::Implicit<std::string>> ("R", "rts-after",
-                 "rtu: RS-485 driver, RTS is on after sending", "");
+                 "rtu: RS-485 driver, RTS is on after sending: its level is\n"
+                 "high when sending. On Linux, a GPIO line may replace the\n"
+                 "RTS of the port, without space: -R7 is the line 7 of\n"
+                 "gpiochip0, -R1:7 that of gpiochip1. gpioinfo gives their\n"
+                 "numbers, see the manual page", "");
     m_rtsSending = parser.add<popl::Implicit<std::string>> ("F", "rts-sending",
-                   "rtu: RS-485 driver, RTS is on when sending", "");
+                   "rtu: RS-485 driver, RTS is on when sending: its level is\n"
+                   "low when sending. Same GPIO lines as -R", "");
     m_verbose = flag ("v", "verbose", "display the exchanged frames and other details");
   }
 
@@ -218,8 +223,17 @@ namespace mbpoll {
       return;
     }
     s.rts = m_rtsAfter->is_set() ? Rts::AfterSending : Rts::Sending;
-    if (!last (m_rtsAfter->is_set() ? m_rtsAfter : m_rtsSending).empty()) {
-      throw SyntaxError ("a GPIO pin cannot be used for RTS yet, use mbpoll");
+
+    // LINE or CHIP:LINE, in decimal: gpioinfo aligns the numbers
+    const std::string text = last (m_rtsAfter->is_set() ? m_rtsAfter : m_rtsSending);
+    if (!text.empty()) {
+      const size_t colon = text.find (':');
+      const auto number = [] (const char *name, const std::string &digits) {
+        return static_cast<int> (parseInteger (name, digits, 0, UINT16_MAX, 10));
+      };
+      s.rtsPin = colon == std::string::npos ? GpioLine {0, number ("GPIO line", text)}
+                 : GpioLine {number ("GPIO chip", text.substr (0, colon)),
+                             number ("GPIO line", text.substr (colon + 1))};
     }
   }
 

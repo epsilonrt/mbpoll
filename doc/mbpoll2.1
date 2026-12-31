@@ -158,11 +158,105 @@ Stop bits: by default 1, or 2 without parity, as Modbus requires. Many devices w
 only one:
 .BR "\-P none \-s 1" .
 .TP
-.BR \-R ", " \-\-rts\-after
-RS-485 driver: RTS is on after sending. Not on Windows.
+.BR \-R "[[\fIchip\fR:]\fIline\fR], " \-\-rts\-after "[=[\fIchip\fR:]\fIline\fR]"
+RS-485 driver: RTS is on after sending. As RTS is active low, its level is high when sending: it
+is the choice for a driver whose DE input is high to send. Not on Windows.
+.IP
+With a number, a GPIO line of the computer replaces the RTS signal of the port: see
+.BR "GPIO LINES" .
+There is no space before the number.
 .TP
-.BR \-F ", " \-\-rts\-sending
-RS-485 driver: RTS is on when sending. Not on Windows.
+.BR \-F "[[\fIchip\fR:]\fIline\fR], " \-\-rts\-sending "[=[\fIchip\fR:]\fIline\fR]"
+RS-485 driver: RTS is on when sending. Its level is low when sending, for a driver with an
+inverter. The number is the same as for
+.BR \-R .
+.SH GPIO LINES
+On Linux, the direction of a RS-485 driver may be given by a GPIO line. Its number is that of the
+kernel, on all boards: the chip N is the file
+.IR /dev/gpiochipN ,
+and its lines are numbered from 0. Without a chip, it is the chip 0:
+.PP
+.RS
+.nf
+mbpoll2 \-R7 /dev/ttyS1      line 7 of gpiochip0
+mbpoll2 \-R1:10 /dev/ttyS1   line 10 of gpiochip1
+.fi
+.RE
+.SS Find the number
+The commands
+.B gpiodetect
+and
+.B gpioinfo
+display the chips and their lines. They are in the package
+.B gpiod
+of Debian, Ubuntu, Armbian and Raspberry Pi OS.
+.PP
+.RS
+.nf
+$ gpiodetect
+gpiochip0 [pinctrl-rp1] (54 lines)
+$ gpioinfo
+gpiochip0 - 54 lines:
+        line   6:  "GPIO6"   input
+        line   7:  "GPIO7"   output
+        line   8:  "GPIO8"   input consumer="spi0 CS0"
+.fi
+.RE
+.PP
+A line with a
+.B consumer
+is already used by the kernel or by another program. When the lines have no name, their number
+comes from the documentation of the board, which gives the GPIO of each pin of the connector:
+.IP \(bu 2
+Raspberry Pi: the line has the number of the GPIO. GPIO7 is the line 7. It is neither the number
+of the pin on the connector, nor the number of mbpoll 1.
+.IP \(bu
+Allwinner processors (many Orange Pi, Banana Pi and NanoPi, such as those with a H3): each port
+has 32 lines, A is 0, B is 1, C is 2... The line is 32 times the port, plus the number: PA6 is 6,
+PC4 is 68 and PG8 is 200. The port L often is on another chip, where PL10 is the line 10.
+.PP
+Check the number before use: mbpoll2 drives this line as an output, whatever is connected to it.
+A wrong number may stop another function of the board, or damage what is connected. The settings
+displayed at the start contain the name of the chip and of the line.
+.PP
+The serial port must not use the same pin for its own RTS signal. The line usually keeps its last
+level, reception, when mbpoll2 stops. Before the first use, a resistor or the configuration of the
+board must keep the driver in reception.
+.SS Access rights
+mbpoll2 needs neither root nor
+.BR sudo ,
+but your user must be allowed to open
+.IR /dev/gpiochipN .
+Look at its group:
+.PP
+.RS
+.nf
+$ ls \-l /dev/gpiochip*
+crw\-rw\-\-\-\- 1 root gpio 254, 0 /dev/gpiochip0
+.fi
+.RE
+.PP
+If it is
+.BR gpio ,
+as on Raspberry Pi OS, add your user to this group, then log in again:
+.PP
+.RS
+sudo usermod \-aG gpio $USER
+.RE
+.PP
+If it is
+.BR root ,
+first create the group and a udev rule, then restart the computer:
+.PP
+.RS
+.nf
+sudo groupadd \-f \-r gpio
+echo \(aqSUBSYSTEM=="gpio", KERNEL=="gpiochip*", GROUP="gpio", MODE="0660"\(aq |
+  sudo tee /etc/udev/rules.d/60\-gpiochip.rules
+.fi
+.RE
+.PP
+Linux 5.10 or later is needed.
 .SH EXIT STATUS
 .TP
 .B 0
@@ -188,7 +282,15 @@ Write four 32-bit integers from the reference 1:
 .RS
 mbpoll2 \-t 4:int /dev/ttyUSB0 \-\- 123 \-1568 8974 \-12
 .RE
+.PP
+Read a register once, with a RS-485 driver whose direction is given by the line 7 of gpiochip0:
+.PP
+.RS
+mbpoll2 \-1 \-R7 /dev/ttyAMA2
+.RE
 .SH BUGS
 https://github.com/epsilonrt/mbpoll/issues
 .SH SEE ALSO
-.BR mbpoll (1)
+.BR mbpoll (1),
+.BR gpiodetect (1),
+.BR gpioinfo (1)
