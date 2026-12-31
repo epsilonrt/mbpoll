@@ -1,0 +1,49 @@
+name: Bug in mbpoll 1
+description: mbpoll does not work as expected
+labels: [bug]
+body:
+  - type: input
+    id: version
+    attributes:
+      label: Version
+      description: Result of `mbpoll -V`
+    validations:
+      required: true
+  - type: input
+    id: system
+    attributes:
+      label: System
+      description: System, version and processor
+      placeholder: Debian 13, arm64 (Raspberry Pi 4)
+    validations:
+      required: true
+  - type: dropdown
+    id: install
+    attributes:
+      label: Installed from
+      options:
+        - GitHub release
+        - apt.epsilonrt.fr
+        - Package of the system, Homebrew or MacPorts
+        - Source code
+    validations:
+      required: true
+  - type: textarea
+    id: command
+    attributes:
+      label: Command and output
+      description: The full command, then its output with the option `-v`. Hide the host names and addresses you want to keep private.
+      render: text
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: Expected result
+    validations:
+      required: true
+  - type: textarea
+    id: device
+    attributes:
+      label: Device and connection
+      description: Modbus device, serial adapter, line settings, other devices on the line
