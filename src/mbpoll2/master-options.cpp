@@ -185,7 +185,7 @@ namespace mbpoll {
     s.table = static_cast<Table> (table);
     s.type = DataType (colon == std::string::npos ? DataType::Format::Decimal
                        : DataType::parseFormat (text.substr (colon + 1)),
-                       m_bigEndian->is_set() ? WordOrder::BigEndian : WordOrder::LittleEndian);
+                       m_bigEndian->is_set() ? Modbus::EndianBigBig : Modbus::EndianBigLittle);
   }
 
   void MasterOptions::setLink (Settings &s) const {

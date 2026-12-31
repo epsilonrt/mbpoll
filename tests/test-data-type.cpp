@@ -10,7 +10,7 @@ using Registers = std::vector<uint16_t>;
 
 namespace {
 
-  constexpr WordOrder Little = WordOrder::LittleEndian, Big = WordOrder::BigEndian;
+  constexpr Modbus::Endian Little = Modbus::EndianBigLittle, Big = Modbus::EndianBigBig;
 
   // The registers of a text, and this text again from these registers
   bool same (DataType type, const std::string &text, const Registers &expected) {
@@ -20,7 +20,7 @@ namespace {
            type.toText (registers.data()) == text;
   }
 
-  std::string read (Format format, Registers registers, WordOrder order = Little) {
+  std::string read (Format format, Registers registers, Modbus::Endian order = Little) {
     const DataType type (format, order);
     CHECK (type.size() == static_cast<int> (registers.size()));
     return type.toText (registers.data());
@@ -68,6 +68,7 @@ int main() {
   CHECK (same (DataType (Format::Int64, Big), "81985529216486895", {0x0123, 0x4567, 0x89AB, 0xCDEF}));
   CHECK (same (DataType (Format::Int64), "-9223372036854775808", {0, 0, 0, 0x8000}));
   CHECK (same (DataType (Format::UInt64), "18446744073709551615", {0xFFFF, 0xFFFF, 0xFFFF, 0xFFFF}));
+  CHECK (same (DataType (Format::UInt64, Big), "18364758544493064720", {0xFEDC, 0xBA98, 0x7654, 0x3210}));
   CHECK (refuses (Format::Int64, "9223372036854775808") && refuses (Format::UInt64, "-1"));
   CHECK (same (DataType (Format::Double, Big), "0.1", {0x3FB9, 0x9999, 0x9999, 0x999A}));
   CHECK (same (DataType (Format::Double), "-2.5", {0, 0, 0, 0xC004}));

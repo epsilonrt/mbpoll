@@ -29,7 +29,7 @@ A layer only uses those below it. mbpoll-core knows neither program.
 |---|---|---|---|
 | `Program` | `src/core` | Common options, errors, exit code. Base class of both programs | done |
 | `SyntaxError` | `src/core` | Wrong command line | done |
-| `DataType` | `src/core` | Size, word order, display and parsing of a type: `int16`, `float`, `int64`... | done |
+| `DataType` | `src/core` | Choice of a type (`int16`, `float`, `int64`...), its display and its parsing. `Modbus::Data` converts the registers. | done |
 | `Mbpoll2` | `src/mbpoll2` | Starts the master, the server or the router | master |
 | `MasterOptions` | `src/mbpoll2` | Options of the master: checks them and gives a `Settings` | done, except the GPIO pin of `-R` and `-F` |
 | `Settings` | `src/mbpoll2` | What to do: a plain structure, without parsing | done |

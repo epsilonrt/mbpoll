@@ -6,24 +6,20 @@
 #include <string>
 #include <vector>
 
-namespace mbpoll {
+#include <modbuspp/data.h>
 
-  // Order of the registers of a value that takes several of them
-  enum class WordOrder {
-    LittleEndian, // the first register has the least significant bits
-    BigEndian
-  };
+namespace mbpoll {
 
   // How the registers are displayed, and written from the command line.
   //
-  // A register is a number, whatever the processor is: the values are computed, never copied
-  // from the memory of the registers.
+  // Only the choice of the type and its text are here: Modbus::Data converts the registers.
   class DataType {
     public:
       enum class Format { Decimal, Int16, Hex, String, Int32, Float, Int64, UInt64, Double };
 
+      // By default, the first register of a value has its least significant bits
       explicit DataType (Format format = Format::Decimal,
-                         WordOrder order = WordOrder::LittleEndian);
+                         Modbus::Endian endian = Modbus::EndianBigLittle);
 
       // From the text that follows the colon in -t 4:float. Throws a SyntaxError.
       static Format parseFormat (const std::string &text);
@@ -43,10 +39,10 @@ namespace mbpoll {
       void append (std::vector<uint16_t> &registers, const std::string &text) const;
 
     private:
-      uint64_t join (const uint16_t *registers) const;
-      void split (std::vector<uint16_t> &registers, uint64_t bits) const;
+      template <class T> T value (const uint16_t *registers) const;
+      template <class T> void add (std::vector<uint16_t> &registers, T value) const;
 
       Format m_format;
-      WordOrder m_order;
+      Modbus::Endian m_endian;
   };
 }

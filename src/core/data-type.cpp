@@ -10,7 +10,6 @@
 #include <cinttypes>
 #include <cstdio>
 #include <cstdlib>
-#include <cstring>
 
 namespace mbpoll {
 
@@ -34,14 +33,16 @@ namespace mbpoll {
       {"double", DataType::Format::Double},
     };
 
-    // The same bits, in another type
-    template <class To, class From>
-    To bitCast (From from) {
-      static_assert (sizeof (To) == sizeof (From), "different sizes");
-      To to;
-      std::memcpy (&to, &from, sizeof (to));
-      return to;
-    }
+    // A value received in registers
+    template <class T>
+    class Received : public Modbus::Data<T> {
+      public:
+        Received (const uint16_t *registers, Modbus::Endian endian) {
+          this->setEndianness (endian);
+          std::copy_n (registers, this->registers().size(), this->registers().begin());
+          this->updateValue();
+        }
+    };
 
     template <class... Args>
     std::string print (const char *format, Args... args) {
@@ -64,7 +65,8 @@ namespace mbpoll {
     }
   }
 
-  DataType::DataType (Format format, WordOrder order) : m_format (format), m_order (order) {}
+  DataType::DataType (Format format, Modbus::Endian endian)
+    : m_format (format), m_endian (endian) {}
 
   DataType::Format DataType::parseFormat (const std::string &text) {
     std::string lower (text);
@@ -113,30 +115,23 @@ namespace mbpoll {
       default:
         return "16-bit register";
     }
-    return text + (m_order == WordOrder::BigEndian ? " (big endian)" : " (little endian)");
+    return text + (m_endian == Modbus::EndianBigBig ? " (big endian)" : " (little endian)");
   }
 
-  uint64_t DataType::join (const uint16_t *registers) const {
-    const int n = size();
-    uint64_t bits = 0;
-    for (int i = 0; i < n; i++) {
-      // from the most significant one
-      bits = (bits << 16) | registers[m_order == WordOrder::BigEndian ? i : n - 1 - i];
-    }
-    return bits;
+  template <class T>
+  T DataType::value (const uint16_t *registers) const {
+    return Received<T> (registers, m_endian).value();
   }
 
-  void DataType::split (std::vector<uint16_t> &registers, uint64_t bits) const {
-    const int n = size();
-    for (int i = 0; i < n; i++) {
-      const int shift = 16 * (m_order == WordOrder::BigEndian ? n - 1 - i : i);
-      registers.push_back (static_cast<uint16_t> (bits >> shift));
-    }
+  template <class T>
+  void DataType::add (std::vector<uint16_t> &registers, T value) const {
+    Modbus::Data<T> data (value);
+    data.setEndianness (m_endian);
+    registers.insert (registers.end(), data.registers().begin(), data.registers().end());
   }
 
   std::string DataType::toText (const uint16_t *registers) const {
-    const uint64_t bits = join (registers);
-    const auto word = static_cast<uint16_t> (bits);
+    const uint16_t word = registers[0];
 
     switch (m_format) {
       case Format::Decimal:
@@ -152,48 +147,47 @@ namespace mbpoll {
       case Format::String:
         return {static_cast<char> (word >> 8), static_cast<char> (word & 0xFF)};
       case Format::Int32:
-        return print ("%" PRId32, static_cast<int32_t> (static_cast<uint32_t> (bits)));
+        return print ("%" PRId32, value<int32_t> (registers));
       case Format::Float:
-        return shortest<float> (bitCast<float> (static_cast<uint32_t> (bits)), 6, 9, std::strtof);
+        return shortest<float> (value<float> (registers), 6, 9, std::strtof);
       case Format::Int64:
-        return print ("%" PRId64, static_cast<int64_t> (bits));
+        return print ("%" PRId64, value<int64_t> (registers));
       case Format::UInt64:
-        return print ("%" PRIu64, bits);
+        return print ("%" PRIu64, value<uint64_t> (registers));
       case Format::Double:
-        return shortest<double> (bitCast<double> (bits), 15, 17, std::strtod);
+        return shortest<double> (value<double> (registers), 15, 17, std::strtod);
     }
     return {};
   }
 
   void DataType::append (std::vector<uint16_t> &registers, const std::string &text) const {
-    uint64_t bits = 0;
-
     switch (m_format) {
       case Format::Decimal:
       case Format::Hex:
-        bits = static_cast<uint64_t> (parseInteger (DataName, text, 0, UINT16_MAX));
+        add (registers, static_cast<uint16_t> (parseInteger (DataName, text, 0, UINT16_MAX)));
         break;
       case Format::Int16:
-        bits = static_cast<uint64_t> (parseInteger (DataName, text, INT16_MIN, INT16_MAX));
+        add (registers, static_cast<int16_t> (parseInteger (DataName, text, INT16_MIN, INT16_MAX)));
         break;
       case Format::String:
         throw SyntaxError ("You can use string format only for output");
       case Format::Int32:
-        bits = static_cast<uint64_t> (parseInteger (DataName, text, INT32_MIN, INT32_MAX, 10));
+        add (registers,
+             static_cast<int32_t> (parseInteger (DataName, text, INT32_MIN, INT32_MAX, 10)));
         break;
       case Format::Float:
-        bits = bitCast<uint32_t> (static_cast<float> (parseReal (DataName, text, -FLT_MAX, FLT_MAX)));
+        add (registers, static_cast<float> (parseReal (DataName, text, -FLT_MAX, FLT_MAX)));
         break;
       case Format::Int64:
-        bits = static_cast<uint64_t> (parseInteger (DataName, text, INT64_MIN, INT64_MAX, 10));
+        add (registers,
+             static_cast<int64_t> (parseInteger (DataName, text, INT64_MIN, INT64_MAX, 10)));
         break;
       case Format::UInt64:
-        bits = parseUnsigned (DataName, text, 10);
+        add (registers, static_cast<uint64_t> (parseUnsigned (DataName, text, 10)));
         break;
       case Format::Double:
-        bits = bitCast<uint64_t> (parseReal (DataName, text, -DBL_MAX, DBL_MAX));
+        add (registers, parseReal (DataName, text, -DBL_MAX, DBL_MAX));
         break;
     }
-    split (registers, bits);
   }
 }
