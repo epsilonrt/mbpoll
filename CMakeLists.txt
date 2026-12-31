@@ -55,7 +55,19 @@ else()
   set(MBPOLL_MODBUSPP modbuspp::modbuspp-static)
 endif()
 
+# No warning from its headers
+get_target_property(_modbuspp ${MBPOLL_MODBUSPP} ALIASED_TARGET)
+if(NOT _modbuspp)
+  set(_modbuspp ${MBPOLL_MODBUSPP})
+endif()
+get_target_property(_includes ${_modbuspp} INTERFACE_INCLUDE_DIRECTORIES)
+set_property(TARGET ${_modbuspp} APPEND PROPERTY INTERFACE_SYSTEM_INCLUDE_DIRECTORIES "${_includes}")
+
 # ---- Programs ----------------------------------------------------------------
+if(WIN32)
+  # Otherwise the headers of Windows define min and max as macros
+  add_compile_definitions(NOMINMAX WIN32_LEAN_AND_MEAN)
+endif()
 add_subdirectory(src)
 
 include(CTest)
