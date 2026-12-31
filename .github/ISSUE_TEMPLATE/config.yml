@@ -1,0 +1,8 @@
+blank_issues_enabled: true
+contact_links:
+  - name: Idea or question
+    url: https://github.com/epsilonrt/mbpoll/discussions
+    about: Propose a feature for mbpoll 2, vote for the ideas of others, or ask for help.
+  - name: Roadmap of mbpoll 2
+    url: https://github.com/epsilonrt/mbpoll/blob/v2/ROADMAP.md
+    about: What is planned, and the expected differences from mbpoll 1.

@@ -2,7 +2,7 @@
 
 Copyright © 2015-2026 Pascal JEAN, All rights reserved.
 
-[![GitHub release (latest by date including pre-releases)](https://img.shields.io/github/v/release/epsilonrt/mbpoll?include_prereleases)](https://github.com/epsilonrt/mbpoll/releases)
+[![Latest release of mbpoll 1](https://img.shields.io/github/v/release/epsilonrt/mbpoll?filter=v1.*)](https://github.com/epsilonrt/mbpoll/releases)
 [![Build Linux](https://github.com/epsilonrt/mbpoll/actions/workflows/ci_build_linux.yml/badge.svg)](https://github.com/epsilonrt/mbpoll/actions/workflows/ci_build_linux.yml)
 [![Build Windows](https://github.com/epsilonrt/mbpoll/actions/workflows/ci_build_windows.yml/badge.svg)](https://github.com/epsilonrt/mbpoll/actions/workflows/ci_build_windows.yml)
 [![Build macOS](https://github.com/epsilonrt/mbpoll/actions/workflows/ci_build_macos.yml/badge.svg)](https://github.com/epsilonrt/mbpoll/actions/workflows/ci_build_macos.yml)
@@ -19,7 +19,11 @@ mbpoll is a command line utility to communicate with ModBus slave (RTU or TCP).
 This is a multiplatform project, the compilation was tested on GNU Linux
 x86, x86_64, armhf and arm64 (Armbian/Raspbian), Microsoft Windows, and macOS.  
 
-Development of major version 1 of mbpoll is complete, **version 2 using libmodbuspp is under development.** Proposals for new features will be transferred to this new branch.
+> **mbpoll 2 is under development.** It keeps the same command line, and adds Modbus servers and routers, 64-bit values, and JSON or CSV output. The first stable release is planned for 1 July 2027, and will install next to mbpoll 1.
+>
+> Read the [roadmap](https://github.com/epsilonrt/mbpoll/blob/v2/ROADMAP.md), give your opinion in the [Discussions](https://github.com/epsilonrt/mbpoll/discussions), and help us [test the platforms we do not have](https://github.com/epsilonrt/mbpoll/blob/v2/ROADMAP.md#platforms).
+>
+> mbpoll 1 keeps receiving fixes, but no new features.
 
 mbpoll can:
 
@@ -283,7 +287,7 @@ On Unix systems, a man page is also available: `man mbpoll`
 ## Contributing
 
 Pull requests are welcome! Please read [CONTRIBUTING.md](CONTRIBUTING.md) before submitting.  
-All contributions must target the `dev` branch — `master` is reserved for stable releases only.
+Fixes of mbpoll 1 must target the `dev` branch — `master` is reserved for stable releases only. New features go to mbpoll 2, in the `v2-dev` branch.
 
 ## License
 
