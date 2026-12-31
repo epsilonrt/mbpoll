@@ -5,7 +5,10 @@ target_include_directories(mbpoll-core PUBLIC
   "${CMAKE_CURRENT_SOURCE_DIR}" "${CMAKE_CURRENT_BINARY_DIR}")
 target_link_libraries(mbpoll-core PUBLIC popl::popl ${MBPOLL_MODBUSPP})
 
-if(CMAKE_SYSTEM_NAME STREQUAL "Linux")
+# The headers of Linux 5.10 or later. Without them, only the GPIO lines of -R and -F are missing.
+include(CheckSymbolExists)
+check_symbol_exists(GPIO_V2_GET_LINE_IOCTL "linux/gpio.h" MBPOLL_HAS_GPIO)
+if(MBPOLL_HAS_GPIO)
   set(rts_pin mbpoll2/rts-pin-linux.cpp)
 else()
   set(rts_pin mbpoll2/rts-pin-none.cpp)

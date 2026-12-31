@@ -15,11 +15,11 @@ int main() {
   catch (const std::runtime_error &e) {
     error = e.what();
   }
-#ifdef __linux__
+#ifdef MBPOLL_HAS_GPIO
   CHECK (error.find ("Cannot use /dev/gpiochip9999 for RTS: No such file or directory") == 0);
   CHECK (error.find ("gpiodetect") != std::string::npos);
 #else
-  CHECK (error == "A GPIO line can be used for RTS only on Linux");
+  CHECK (error == "This program cannot use a GPIO line for RTS: it must be built for Linux 5.10 or later");
 #endif
   return 0;
 }

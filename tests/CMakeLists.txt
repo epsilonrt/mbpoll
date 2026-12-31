@@ -9,9 +9,12 @@ foreach(test test-number test-data-type test-batch test-master-options test-poll
   target_link_libraries(${test} PRIVATE mbpoll2-app)
   add_test(NAME ${test} COMMAND ${test})
 endforeach()
-# Its RtsPin replaces that of the library: no line of the computer is used
+if(MBPOLL_HAS_GPIO)
+  target_compile_definitions(test-rts-pin PRIVATE MBPOLL_HAS_GPIO)
+endif()
+# The RtsPin of test-poller replaces that of the library: no line of the computer is used
 target_sources(test-poller PRIVATE fake-rts-pin.cpp)
-# Its simulated serial line needs pseudo-terminals
+# The simulated serial line of test-poller needs pseudo-terminals
 if(UNIX AND NOT MBPOLL_SYSTEM_MODBUSPP)
   target_compile_definitions(test-poller PRIVATE MBPOLL_TEST_RTU)
   target_include_directories(test-poller PRIVATE "${PROJECT_SOURCE_DIR}/3rdparty/libmodbuspp/tests")
