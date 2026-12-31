@@ -20,8 +20,8 @@ The dates are targets. If the work is late, features move to 2.1; compatibility 
 
 | Target | Version | Content |
 |---|---|---|
-| 15 Jan 2027 | – | Branches, public project, first build on every platform |
-| 15 Feb 2027 | 2.0.0-alpha.1 | Master equivalent to mbpoll 1, 64-bit values, number of polls |
+| Done | – | Branches, public project, first build on every platform |
+| Done, 1 Jan 2027 | 2.0.0-alpha.1 | Master equivalent to mbpoll 1, 64-bit values, number of polls |
 | 22 Mar 2027 | 2.0.0-alpha.2 | Server, router, log, `mbpollctl` |
 | 26 Apr 2027 | 2.0.0-alpha.3 | JSON and CSV output, RTU over TCP, other function codes |
 | 17 May 2027 | 2.0.0-beta.1 | Features and options are frozen; documentation and migration guide |
