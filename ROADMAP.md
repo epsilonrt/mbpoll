@@ -82,6 +82,10 @@ mbpollctl log 1 -f
 - `-c` is refused, with a message, when it is too large for the data type or given with a list of references.
 - `-d 7` is refused: 7 data bits are only for Modbus ASCII, which is not supported.
 - `-V` displays the whole version, `2.0.0` or `2.0.0-alpha.1`. mbpoll 1 writes `1.5-10` for 1.5.10.
+- A number followed by other characters is refused: mbpoll 1 writes 12 for `12.5`.
+- `-R` and `-F` cannot be used together. mbpoll 1 uses the last one.
+- The exit code is 1 when `-u` fails. It is 0 with mbpoll 1.
+- The line `-- Polling slave` is a message, on the standard error. With several slaves, it goes to the standard output with the values, which have no meaning without it.
 - The support of ChipIo (`-i`, `-n`), which needs a special build, is removed. It remains in mbpoll 1.
 
 Any other difference is a bug: please [report it](https://github.com/epsilonrt/mbpoll/issues).
