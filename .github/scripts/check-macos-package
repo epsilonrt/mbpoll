@@ -1,40 +1,40 @@
 #!/bin/bash
 # Check the macOS packages of build/: check-macos-package [tag]
-# The package version is written on the last line.
+# The version is written on the last line.
 set -euo pipefail
 tag=${1:-}
 fail() { echo "Error: $*" >&2; exit 1; }
 tmp=$(mktemp -d); trap 'rm -rf "$tmp"' EXIT
 
-pkg=$(ls build/mbpoll_*_macos_universal.pkg) || fail "no package"
+pkg=$(ls build/mbpoll2_*_macos_universal.pkg) || fail "no package"
 [ "$(wc -l <<<"$pkg")" -eq 1 ] || fail "several packages: $pkg"
 [ -f "${pkg%.pkg}.tar.gz" ] || fail "no archive"
-version=$(basename "$pkg" | cut -d_ -f2)
-[ "$version" != 1.0.0 ] || fail "version 1.0.0 is the fallback used when git describe fails"
-[ -z "$tag" ] || [ "$version" = "${tag#v}" ] || fail "tag $tag does not match package version $version"
+version=$(basename "$pkg" _macos_universal.pkg); version=${version#mbpoll2_}
+[ -z "$tag" ] || [ "$version" = "${tag#v}" ] || fail "tag $tag does not match version $version"
 
 pkgutil --expand-full "$pkg" "$tmp/pkg"
-grep -q 'identifier="fr.epsilonrt.mbpoll"' "$tmp/pkg/PackageInfo" || fail "wrong identifier"
+grep -q 'identifier="fr.epsilonrt.mbpoll2"' "$tmp/pkg/PackageInfo" || fail "wrong identifier"
 modes=$(tar -tvzf "${pkg%.pkg}.tar.gz" | awk '$1 ~ /^d/ { print $1 }' | sort -u)
 [ "$modes" = drwxr-xr-x ] || fail "directory modes: $modes"
-found=$(cd "$tmp/pkg/Payload" && find . ! -type d | sort | xargs)
-expected="./usr/local/bin/mbpoll ./usr/local/share/bash-completion/completions/mbpoll.bash"
-expected+=" ./usr/local/share/doc/mbpoll/COPYING"
-expected+=" ./usr/local/share/doc/mbpoll/COPYING.libmodbus ./usr/local/share/doc/mbpoll/README.licenses"
-expected+=" ./usr/local/share/man/man1/mbpoll.1 ./usr/local/share/zsh/site-functions/_mbpoll"
+# Nothing else: it must install next to mbpoll 1 and libmodbuspp
+found=$(cd "$tmp/pkg/Payload" && find . ! -type d | LC_ALL=C sort | xargs)
+doc=./usr/local/share/doc/mbpoll2
+expected="./usr/local/bin/mbpoll2 ./usr/local/bin/mbpollctl ./usr/local/share/bash-completion/completions/mbpoll2 $doc/COPYING $doc/COPYING.libmodbus"
+expected+=" $doc/COPYING.libmodbuspp $doc/COPYING.nlohmann-json $doc/COPYING.popl"
+expected+=" ./usr/local/share/man/man1/mbpoll2.1 ./usr/local/share/zsh/site-functions/_mbpoll2"
 [ "$found" = "$expected" ] || fail "unexpected files: $found"
 
-bin=$tmp/pkg/Payload/usr/local/bin/mbpoll
-archs=$(lipo -archs "$bin" | tr ' ' '\n' | sort | xargs)
-[ "$archs" = "arm64 x86_64" ] || fail "architectures: $archs"
-# Only libraries of macOS
-others=$(otool -L "$bin" | awk '/^\t/ { print $1 }' | grep -v -e '^/usr/lib/' -e '^/System/' || true)
-[ -z "$others" ] || fail "unexpected dependencies: $others"
-for arch in arm64 x86_64; do
-  minos=$(vtool -arch $arch -show-build "$bin" | awk '$1 == "minos" || ($1 == "version" && !v++) { print $2; exit }')
-  [ "$minos" = 11.0 ] || fail "$arch needs macOS $minos"
+for program in mbpoll2 mbpollctl; do
+  bin=$tmp/pkg/Payload/usr/local/bin/$program
+  archs=$(lipo -archs "$bin" | tr ' ' '\n' | sort | xargs)
+  [ "$archs" = "arm64 x86_64" ] || fail "$program: architectures $archs"
+  # Only libraries of macOS
+  others=$(otool -L "$bin" | awk '/^\t/ { print $1 }' | grep -v -e '^/usr/lib/' -e '^/System/' || true)
+  [ -z "$others" ] || fail "$program: unexpected dependencies $others"
+  for arch in arm64 x86_64; do
+    minos=$(vtool -arch $arch -show-build "$bin" | awk '$1 == "minos" || ($1 == "version" && !v++) { print $2; exit }')
+    [ "$minos" = 11.0 ] || fail "$program: $arch needs macOS $minos"
+  done
+  [ "$("$bin" -V)" = "$version" ] || fail "$program shows the version $("$bin" -V)"
 done
-shown=$("$bin" -V)
-[ "$shown" = "${version%.*}-${version##*.}" ] || fail "mbpoll shows the version $shown"
-echo "$(basename "$pkg"): checks passed"
 echo "$version"

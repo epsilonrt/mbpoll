@@ -1,0 +1,115 @@
+#!/bin/bash
+# Runs the same commands with mbpoll 1 and mbpoll2, and compares the values, the errors, what is
+# written in the slave and the exit codes:
+#   tests/compare-with-mbpoll1 mbpoll build/bin/mbpoll2 build/bin/run-device
+# The differences that are not reported are those of ROADMAP.md.
+set -uo pipefail
+v1=$1 v2=$2 device=$3
+port=15140
+tmp=$(mktemp -d)
+mkfifo "$tmp/stop"
+"$device" $port < "$tmp/stop" > "$tmp/name" &
+exec 3> "$tmp/stop"
+trap 'exec 3>&-; wait; rm -rf "$tmp"' EXIT
+for _ in $(seq 50); do [ -s "$tmp/name" ] && break; sleep 0.1; done
+serial=$(cat "$tmp/name")
+[ -n "$serial" ] || { echo "the device does not start" >&2; exit 1; }
+
+count=0 failed=0
+
+# Values: the lines of the standard output that start with a reference, or the report of a slave
+values() { grep -aE '^(\[|Length|Id  |Status|Data  )' "$1"; }
+# Errors, without the name of the program and what depends on the wording of the parser
+errors() {
+  grep -aE 'failed|Try -h' "$1" | sed -E 's/^[^ ]*mbpoll2?: //; s/failed(\(-1\))?:/failed:/
+    s/^(Connection failed: )[^ ]+: /\1/; s/\.$//; /Try -h/s/.*/syntax error/'
+}
+
+run() { # name of the results, program, arguments
+  local name=$1; shift
+  timeout 20 "$@" > "$tmp/$name.out" 2> "$tmp/$name.err"
+  echo "exit code $?" > "$tmp/$name"
+  values "$tmp/$name.out" >> "$tmp/$name"
+  errors "$tmp/$name.err" >> "$tmp/$name"
+}
+
+report() {
+  count=$((count + 1))
+  if ! diff -a "$tmp/1" "$tmp/2" > "$tmp/diff"; then
+    failed=$((failed + 1))
+    printf 'DIFFERENT: %s\n' "$*"
+    cat "$tmp/diff"
+  fi
+}
+
+compare() { run 1 "$v1" "$@"; run 2 "$v2" "$@"; report "$@"; }
+
+# Both write, then mbpoll 1 reads what is in the slave. The registers are erased before.
+compare_write() {
+  local n program
+  for n in 1 2; do
+    [ $n = 1 ] && program=$v1 || program=$v2
+    "$v1" -q -a 10 -r 1 -p $port 127.0.0.1 0 0 0 0 0 0 0 0 0 0 > /dev/null
+    "$v1" -q -a 10 -r 1 -p $port -t 0 127.0.0.1 0 0 0 0 0 0 0 0 0 0 > /dev/null
+    run $n "$program" "$@"
+    "$v1" -1q -a 10 -c 10 -p $port 127.0.0.1 | values /dev/stdin >> "$tmp/$n"
+    "$v1" -1q -a 10 -c 10 -p $port -t 0 127.0.0.1 | values /dev/stdin >> "$tmp/$n"
+  done
+  report "$@"
+}
+
+tcp=(-p $port 127.0.0.1)
+for link in tcp rtu; do
+  [ $link = tcp ] && args=("${tcp[@]}") || args=(-m rtu "$serial") # mbpoll 1 does not know this name
+  for type in 0 1 3 4 0x4 4:int16 3:hex 4:HEX 4:string 3:int 4:float 0:hex; do
+    for order in "" -B; do
+      compare -1 -a 10 -t $type -r 1 -c 20 $order "${args[@]}"
+      compare -1q -a 10 -t $type -r 5,6,7,9,11,50:60 $order "${args[@]}"
+    done
+  done
+  compare -1 -a 10,11:12 -r 3 "${args[@]}"
+  compare -1 -a 0xA -r 010 -x "${args[@]}"
+  compare -1 -0 -a 10 -r 0 -c 125 "${args[@]}"
+  compare -1 -0x -a 10 -r 0:180 "${args[@]}"
+  compare -1 -a 10 -t 1 -r 1:200 "${args[@]}"
+  compare -1 -a 10 -r 1,300,2 "${args[@]}"
+  compare -1 -a 10 -r 199 -c 5 "${args[@]}"
+  compare -1 -o 0.3 -a 20 "${args[@]}"
+done
+compare -u -a 10 -m rtu "$serial"
+
+# Writing in TCP
+compare_write -a 10 "${tcp[@]}" 1 2 0x10 010 65535
+compare_write -a 10 -r 3 -W "${tcp[@]}" 7
+compare_write -a 10 -r 0 -0 "${tcp[@]}" 7
+compare_write -a 10 -t 4:int16 "${tcp[@]}" -- -1 5 -32768
+compare_write -a 10 -t4:int "${tcp[@]}" -- 123 -1568 8974 -12
+compare_write -a 10 -t4:int -B "${tcp[@]}" -- 123 -1568 8974 -12
+compare_write -a 10 -t4:float "${tcp[@]}" -- 1.5 -0.1 1e10
+compare_write -a 10 -t4:float -B "${tcp[@]}" 3.14159
+compare_write -a 10 -t4:hex "${tcp[@]}" 0xBEEF
+compare_write -a 10 -t 0 "${tcp[@]}" 1
+compare_write -a 10 -t 0 -r 2 "${tcp[@]}" 1 0 1 1
+compare_write -a 10 -r 500 "${tcp[@]}" 1
+compare_write -a 20 -o 0.3 "${tcp[@]}" 1
+compare_write "${tcp[@]}" -a 10 -r 2 6
+
+# Wrong command lines
+none=127.0.0.1
+for arguments in "" "-Z $none" "-m x $none" "-t 2 $none" "-t 4x $none" "-t 4:x $none" "-t 4: $none" \
+    "-a 300 $none" "-a 1;2 $none" "-a x $none" "-r 0 $none" "-r 65537 $none" "-0 -r 65536 $none" \
+    "-r 1:2:3 $none" "-c 0 $none" "-c 126 $none" "-c 63 -t 4:int $none" "-l 99 $none" "-o 0 $none" \
+    "-o 11 $none" "-b 1199 -m rtu $serial" "-s 3 -m rtu $serial" "-P x -m rtu $serial" "-d 9 -m rtu $serial" "-a 0 -m rtu $serial" \
+    "-u $none" "-u -a 1,2 -m rtu $serial" "-c 2 $none 1" "-t 3 $none 1" "-t 1 $none 1" "-t 0 $none 2" \
+    "-t 4:string $none 1" "$none 65536" "$none -- -1" "$none x" "-t 4:int16 $none 32768" \
+    "-t 4:int $none 2147483648" "-t 4:float $none 1e40" "-a 1,2 $none 1" "-r 1,2 $none 1" "-1 -r"; do
+  # shellcheck disable=SC2086 # several arguments
+  compare $arguments
+done
+
+# No server
+compare -1 -p 15149 127.0.0.1
+compare -1 -m rtu /no/such/port
+
+echo "$count commands, $failed different"
+[ $failed = 0 ]

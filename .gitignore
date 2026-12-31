@@ -12,9 +12,10 @@ obj/
 .*
 !.github/
 !.gitignore
-version.*
+!.gitattributes
+!.gitmodules
 build*/
-libmodbus/
 cmake-build*/
 # Personal instructions for Claude Code
 CLAUDE.local.md
+mbpoll2-report.md

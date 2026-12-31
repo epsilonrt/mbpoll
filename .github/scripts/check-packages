@@ -1,6 +1,6 @@
 #!/bin/bash
 # Check the Debian package of build/: check-packages arch [tag]
-# The package version is written on the last line.
+# The version is written on the last line.
 # No 'grep -q' after a pipe: it stops reading early and pipefail reports a failure
 set -euo pipefail
 arch=$1 tag=${2:-}
@@ -10,30 +10,37 @@ shopt -s nullglob
 debs=(build/*.deb)
 [ ${#debs[@]} = 1 ] || fail "one package expected in build/, found: ${debs[*]:-none}"
 deb=${debs[0]}
-version=$(dpkg-deb -f "$deb" Version)
-[ "$version" != 1.0.0 ] || fail "version 1.0.0 is the fallback used when git describe fails"
-# A release tag vX.Y.Z must give a package version X.Y.Z
-[ -z "$tag" ] || [ "$version" = "${tag#v}" ] || fail "tag $tag does not match package version $version"
-[ "$(basename "$deb")" = "mbpoll_${version}_$arch.deb" ] || fail "unexpected package name: $deb"
-[ "$(dpkg-deb -f "$deb" Package Architecture | tr '\n' ' ')" = "Package: mbpoll Architecture: $arch " ] ||
-  fail "$deb is not mbpoll for $arch"
-
 dpkg-deb --info "$deb"
 dpkg-deb --contents "$deb"
+
+version=$(basename "$deb" "_$arch.deb"); version=${version#mbpoll2_}
+[ -z "$tag" ] || [ "$version" = "${tag#v}" ] || fail "tag $tag does not match version $version"
+# 2.0.0~alpha.1 is older than 2.0.0 for Debian
+[ "$(dpkg-deb -f "$deb" Version)" = "$(sed -E 's/^([0-9.]+)-/\1~/' <<<"$version")" ] ||
+  fail "unexpected package version"
+[ "$(dpkg-deb -f "$deb" Package)" = mbpoll2 ] || fail "wrong package name"
+[ "$(dpkg-deb -f "$deb" Architecture)" = "$arch" ] || fail "wrong architecture"
+
 tmp=$(mktemp -d); trap 'rm -rf "$tmp"' EXIT
 dpkg-deb -x "$deb" "$tmp"
-bin=$tmp/usr/bin/mbpoll
-[ -x "$bin" ] || fail "/usr/bin/mbpoll is missing"
-# Version shown by mbpoll -V: 1.5-5 for the package 1.5.5
-strings "$bin" | grep -xF "${version%.*}-${version##*.}" >/dev/null || fail "mbpoll does not show the version $version"
-needs() { # library package
-  readelf -d "$bin" | grep "NEEDED.*\[$1\]" >/dev/null || fail "mbpoll is not linked to $1"
-  dpkg-deb -f "$deb" Depends | grep "$2 (" >/dev/null || fail "the package does not depend on $2"
-}
-needs 'libmodbus\.so\.5' libmodbus5
-# CMake silently leaves out the RTS on GPIO when piduino is missing
-case $arch in arm*) needs 'libpiduino\.so\.0' libpiduino ;; esac
-if [ "$arch" = armhf ]; then
-  readelf -A "$bin" | grep 'Tag_CPU_arch: v6$' >/dev/null || fail "mbpoll does not run on ARMv6 (Raspberry Pi 1 and Zero)"
-fi
+# Nothing else: it must install next to mbpoll 1 and libmodbuspp
+found=$(cd "$tmp" && find . ! -type d | LC_ALL=C sort | xargs)
+doc=./usr/share/doc/mbpoll2
+expected="./usr/bin/mbpoll2 ./usr/bin/mbpollctl ./usr/share/bash-completion/completions/mbpoll2 $doc/COPYING $doc/COPYING.libmodbus"
+expected+=" $doc/COPYING.libmodbuspp $doc/COPYING.nlohmann-json $doc/COPYING.popl"
+expected+=" ./usr/share/man/man1/mbpoll2.1 ./usr/share/zsh/site-functions/_mbpoll2"
+[ "$found" = "$expected" ] || fail "unexpected files: $found"
+
+for program in mbpoll2 mbpollctl; do
+  bin=$tmp/usr/bin/$program
+  [ "$(stat -c %a "$bin")" = 755 ] || fail "$program must be 755, and never setuid"
+  strings "$bin" | grep -F "$version" >/dev/null || fail "$program does not contain the version $version"
+  others=$(readelf -d "$bin" | sed -n 's/.*NEEDED.*\[\(.*\)\]/\1/p' |
+    grep -vE '^(lib(c|m|gcc_s|stdc\+\+|pthread)\.so\.|ld-linux)' || true)
+  [ -z "$others" ] || fail "$program needs $others"
+  if [ "$arch" = armhf ]; then
+    readelf -A "$bin" | grep 'Tag_CPU_arch: v6$' >/dev/null ||
+      fail "$program does not run on ARMv6 (Raspberry Pi 1 and Zero)"
+  fi
+done
 echo "$version"

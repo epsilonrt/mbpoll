@@ -9,19 +9,8 @@ RUN apt-get update && \
       ca-certificates \
       cmake \
       fakeroot \
+      file \
       git \
-      gnupg \
-      pkg-config \
       && rm -rf /var/lib/apt/lists/*
-
-# libmodbus 3.1.7 or later and piduino (only for ARM) come from the Piduino APT repository
-COPY piduino-key.asc /tmp/
-RUN gpg --dearmor < /tmp/piduino-key.asc > /usr/share/keyrings/piduino-archive-keyring.gpg && \
-    echo "deb [signed-by=/usr/share/keyrings/piduino-archive-keyring.gpg] http://apt.epsilonrt.fr bookworm piduino" \
-      > /etc/apt/sources.list.d/piduino.list && \
-    case "$(dpkg --print-architecture)" in arm*) piduino=libpiduino-dev ;; *) piduino= ;; esac && \
-    apt-get update && \
-    apt-get install -y --no-install-recommends libmodbus-dev $piduino && \
-    rm -rf /var/lib/apt/lists/*
 
 WORKDIR /workspace

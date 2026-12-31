@@ -20,8 +20,8 @@ The dates are targets. If the work is late, features move to 2.1; compatibility 
 
 | Target | Version | Content |
 |---|---|---|
-| 15 Jan 2027 | – | Branches, public project, first build on every platform |
-| 15 Feb 2027 | 2.0.0-alpha.1 | Master equivalent to mbpoll 1, 64-bit values, number of polls |
+| Done | – | Branches, public project, first build on every platform |
+| Done, 1 Jan 2027 | 2.0.0-alpha.1 | Master equivalent to mbpoll 1, 64-bit values, number of polls |
 | 22 Mar 2027 | 2.0.0-alpha.2 | Server, router, log, `mbpollctl` |
 | 26 Apr 2027 | 2.0.0-alpha.3 | JSON and CSV output, RTU over TCP, other function codes |
 | 17 May 2027 | 2.0.0-beta.1 | Features and options are frozen; documentation and migration guide |
@@ -81,6 +81,13 @@ mbpollctl log 1 -f
 - Without `-m`, only `COMn`, `/dev/...` and existing files are serial ports. `server1` or `plc.example.com` are now hosts.
 - `-c` is refused, with a message, when it is too large for the data type or given with a list of references.
 - `-d 7` is refused: 7 data bits are only for Modbus ASCII, which is not supported.
+- `-V` displays the whole version, `2.0.0` or `2.0.0-alpha.1`. mbpoll 1 writes `1.5-10` for 1.5.10.
+- A number followed by other characters is refused: mbpoll 1 writes 12 for `12.5`.
+- `-R` and `-F` cannot be used together. mbpoll 1 uses the last one.
+- The exit code is 1 when `-u` fails. It is 0 with mbpoll 1.
+- The line `-- Polling slave` is a message, on the standard error. With several slaves, it goes to the standard output with the values, which have no meaning without it.
+- `-R` and `-F` followed by a number: it is that of the line of `/dev/gpiochip0`, on all boards, and `-R1:7` is the line 7 of `/dev/gpiochip1`. mbpoll 1 uses the iNo numbers of piduino: `-R11` of mbpoll 1 is `-R7` on a Raspberry Pi (GPIO7). Neither piduino nor setuid root is needed any more, but the user must be in the group of `/dev/gpiochip*`. Linux only. The manual page explains how to find the number.
+- `-F` followed by a number gives a low level when sending, as `-F` alone. mbpoll 1.5.10 and earlier give a high level with both `-R` and `-F`: replace `-F` by `-R` if your driver sends with a high level.
 - The support of ChipIo (`-i`, `-n`), which needs a special build, is removed. It remains in mbpoll 1.
 
 Any other difference is a bug: please [report it](https://github.com/epsilonrt/mbpoll/issues).
@@ -97,7 +104,7 @@ Each release is tested on a real RS-485 line with Debian (amd64), Raspberry Pi (
 - Alpine, Fedora, RHEL and derivatives
 - big-endian processors
 
-A test script will come with the first alpha. It needs no Modbus device, and writes a report to paste in an issue.
+The command `cmake -P tests/try-mbpoll2.cmake`, in the directory of the sources, builds mbpoll2, runs its tests and writes a report to paste in an issue. It needs no Modbus device: see the [README](README.md#test-your-platform).
 
 Windows 10 version 1803 or later will be required for `mbpollctl`.
 

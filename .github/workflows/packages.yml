@@ -1,0 +1,237 @@
+name: Packages
+
+on:
+  push:
+    branches: [ v2, v2-dev ]
+    tags: [ 'v2.*' ]
+  pull_request:
+    branches: [ v2, v2-dev ]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+defaults:
+  run:
+    # Sets pipefail: without it, tee hides a failed check
+    shell: bash
+
+env:
+  TAG: ${{ github.ref_type == 'tag' && github.ref_name || '' }}
+
+jobs:
+  # Debian bookworm packages; armhf is built on Raspbian to run on every Raspberry Pi
+  linux:
+    name: Debian ${{ matrix.arch }}
+    runs-on: ${{ matrix.runner }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - arch: amd64
+            runner: ubuntu-24.04
+            platform: linux/amd64
+            image: debian:bookworm
+          - arch: arm64
+            runner: ubuntu-24.04-arm
+            platform: linux/arm64
+            image: debian:bookworm
+          - arch: armhf
+            runner: ubuntu-24.04-arm
+            platform: linux/arm/v6
+            # Built by the workflow 'Raspbian build image' of epsilonrt/apt-repo
+            image: ghcr.io/epsilonrt/raspbian-build@sha256:9c1fb297a59355f6b8af964c0547e25f57b943ff72695b27c3ebe2399b18571f
+
+    steps:
+    # The version comes from the tags
+    - uses: actions/checkout@v4
+      with:
+        fetch-depth: 0
+
+    - name: Fetch the submodules
+      run: git submodule update --init --recursive --depth 1
+
+    # Some of the arm64 runners do not run 32-bit ARM code natively: QEMU is used there
+    - name: Check that 32-bit ARM code runs natively
+      id: arm32
+      if: matrix.arch == 'armhf'
+      run: |
+        if docker run --rm --platform linux/arm/v6 busybox true; then
+          echo "native=true" >> "$GITHUB_OUTPUT"
+        else
+          echo "native=false" >> "$GITHUB_OUTPUT"
+        fi
+
+    - name: Set up QEMU
+      if: matrix.arch == 'armhf' && steps.arm32.outputs.native != 'true'
+      uses: docker/setup-qemu-action@v3
+      with:
+        platforms: arm
+
+    - name: Set up Docker Buildx
+      uses: docker/setup-buildx-action@v3
+
+    - name: Build Docker image
+      uses: docker/build-push-action@v6
+      with:
+        context: .github/docker
+        platforms: ${{ matrix.platform }}
+        build-args: BASE_IMAGE=${{ matrix.image }}
+        tags: mbpoll2-build:latest
+        load: true
+        cache-from: type=gha,scope=v2-${{ matrix.arch }}
+        cache-to: type=gha,scope=v2-${{ matrix.arch }},mode=max
+
+    # linux32 makes uname report a 32-bit ARM machine on a 64-bit kernel; QEMU does it itself
+    - name: Build and package
+      env:
+        PLATFORM: ${{ matrix.platform }}
+        PREFIX: ${{ steps.arm32.outputs.native == 'true' && 'linux32' || '' }}
+      run: |
+        docker run --rm --platform "$PLATFORM" -v "$GITHUB_WORKSPACE:/workspace" \
+          mbpoll2-build:latest $PREFIX .github/scripts/build-packages
+
+    - name: Check
+      env:
+        ARCH: ${{ matrix.arch }}
+      run: .github/scripts/check-packages "$ARCH" "$TAG"
+
+    - uses: actions/upload-artifact@v4
+      with:
+        name: mbpoll2_linux_${{ matrix.arch }}
+        path: build/*.deb
+        if-no-files-found: error
+
+  # One package for Intel and Apple Silicon
+  macos:
+    name: macOS package
+    runs-on: macos-15
+
+    steps:
+    - uses: actions/checkout@v4
+      with:
+        fetch-depth: 0
+
+    - name: Fetch the submodules
+      run: git submodule update --init --recursive --depth 1
+
+    - name: Build and package
+      run: .github/scripts/build-macos-package
+
+    - name: Check
+      run: .github/scripts/check-macos-package "$TAG"
+
+    - uses: actions/upload-artifact@v4
+      with:
+        name: mbpoll2_macos
+        path: |
+          build/mbpoll2_*.pkg
+          build/mbpoll2_*.tar.gz
+        if-no-files-found: error
+
+  # Install the package on other machines, where nothing else is installed
+  try-macos:
+    name: Try on ${{ matrix.runner }}
+    needs: macos
+    runs-on: ${{ matrix.runner }}
+    strategy:
+      fail-fast: false
+      matrix:
+        runner: [ macos-15, macos-15-intel, macos-26 ]
+
+    steps:
+    - uses: actions/download-artifact@v4
+      with:
+        name: mbpoll2_macos
+        path: dist
+
+    - name: Install and run
+      run: |
+        sudo installer -pkg dist/*.pkg -target /
+        version=$(basename dist/*.pkg _macos_universal.pkg)
+        for program in mbpoll2 mbpollctl; do
+          [ "$(command -v $program)" = /usr/local/bin/$program ]
+          [ "$($program -V)" = "${version#mbpoll2_}" ]
+        done
+
+  windows:
+    name: Windows package
+    runs-on: windows-latest
+
+    steps:
+    - uses: actions/checkout@v4
+      with:
+        fetch-depth: 0
+
+    - name: Fetch the submodules
+      run: git submodule update --init --recursive --depth 1
+
+    - name: Build and test
+      run: |
+        cmake -S . -B build
+        cmake --build build --config Release --parallel 4
+        ctest --test-dir build -C Release --output-on-failure
+
+    - name: Build the installer
+      run: |
+        version=$(build/bin/Release/mbpoll2.exe -V | tr -d '\r')
+        [ -z "$TAG" ] || [ "$version" = "${TAG#v}" ]
+        cmake --install build --config Release --prefix package/win/files
+        MSYS2_ARG_CONV_EXCL='*' "/c/Program Files (x86)/Inno Setup 6/ISCC.exe" \
+          "/DVERSION=$version" 'package\win\mbpoll2.iss'
+
+    - name: Install, run and uninstall
+      shell: pwsh
+      run: |
+        $setup = Get-Item package\win\installer\*.exe
+        Start-Process -Wait $setup -ArgumentList '/VERYSILENT', '/SUPPRESSMSGBOXES'
+        $dir = "$env:ProgramFiles\mbpoll2"
+        foreach ($program in 'mbpoll2', 'mbpollctl') {
+          & "$dir\$program.exe" -V
+          if ($LASTEXITCODE -ne 0) { exit 1 }
+        }
+        Start-Process -Wait "$dir\unins000.exe" -ArgumentList '/VERYSILENT', '/SUPPRESSMSGBOXES'
+
+    - uses: actions/upload-artifact@v4
+      with:
+        name: mbpoll2_windows
+        path: package/win/installer/*.exe
+        if-no-files-found: error
+
+  # Only for a tag v2.* carried by the branch v2, once every package is built and checked
+  release:
+    name: Release
+    needs: [ linux, try-macos, windows ]
+    if: startsWith(github.ref, 'refs/tags/v2.')
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+
+    steps:
+    - uses: actions/checkout@v4
+      with:
+        fetch-depth: 0
+
+    - name: Check that the tag is on v2
+      run: git merge-base --is-ancestor "$GITHUB_SHA" origin/v2
+
+    - uses: actions/download-artifact@v4
+      with:
+        pattern: mbpoll2_*
+        merge-multiple: true
+        path: dist
+
+    # Never "latest": mbpoll 1 remains the main version until 2028, and our APT repository
+    # looks for its packages in the latest release
+    - name: Publish
+      env:
+        GH_TOKEN: ${{ github.token }}
+      run: |
+        prerelease=
+        case $TAG in *-*) prerelease=--prerelease ;; esac
+        gh release create "$TAG" dist/* --verify-tag --title "mbpoll ${TAG#v}" \
+          --generate-notes --latest=false $prerelease

@@ -22,7 +22,7 @@ First off, thank you for considering contributing to mbpoll! 🎉
 
 ### Testing a Platform
 
-Reports are welcome even when everything works. The [roadmap](ROADMAP.md#platforms) lists the platforms we do not have.
+Reports are welcome even when everything works. The [roadmap](ROADMAP.md#platforms) lists the platforms we do not have, and the [README](README.md#test-your-platform) gives the command that writes the report.
 
 ### Pull Requests
 
@@ -34,7 +34,13 @@ Reports are welcome even when everything works. The [roadmap](ROADMAP.md#platfor
    git checkout -b my-feature
    ```
 3. **Make your changes** and commit with clear messages.
-4. **Test your changes** — make sure the project builds on your platform.
+4. **Test your changes** on your platform:
+   ```bash
+   git submodule update --init --recursive
+   cmake -S . -B build
+   cmake --build build --parallel
+   ctest --test-dir build --output-on-failure
+   ```
 5. **Push** your branch and open a PR **targeting `v2-dev`**.
 
 > ⚠️ **Important:** Pull requests for version 2 must target the `v2-dev` branch.  
@@ -43,6 +49,7 @@ Reports are welcome even when everything works. The [roadmap](ROADMAP.md#platfor
 ### Coding Guidelines
 
 - Follow the existing code style (C++17, 2-space indentation).
+- The code is made of small classes with one role each: see the [architecture](doc/architecture.md).
 - Keep commits focused — one logical change per commit.
 - Update documentation if your change affects usage or options.
 - Keep the options of mbpoll 1 compatible.

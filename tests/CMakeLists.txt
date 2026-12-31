@@ -1,61 +1,56 @@
-# Test targets for mbpoll
-# Unit tests for serial module functions
+# No hardware is needed
 
-# Enable testing with CTest
-enable_testing()
+add_executable(test-program test-program.cpp)
+target_link_libraries(test-program PRIVATE mbpoll2-app mbpollctl-app)
+add_test(NAME test-program COMMAND test-program)
 
-# Serial module tests
-add_executable(test_serial test_serial.c ../src/serial.c)
-target_include_directories(test_serial PRIVATE ../src)
-add_test(NAME test_serial COMMAND test_serial)
+foreach(test test-number test-data-type test-batch test-master-options test-poller test-rts-pin)
+  add_executable(${test} ${test}.cpp)
+  target_link_libraries(${test} PRIVATE mbpoll2-app)
+  add_test(NAME ${test} COMMAND ${test})
+endforeach()
+if(MBPOLL_HAS_GPIO)
+  target_compile_definitions(test-rts-pin PRIVATE MBPOLL_HAS_GPIO)
+endif()
+# The RtsPin of test-poller replaces that of the library: no line of the computer is used
+target_sources(test-poller PRIVATE fake-rts-pin.cpp)
+# The simulated serial line of test-poller needs pseudo-terminals
+if(UNIX AND NOT MBPOLL_SYSTEM_MODBUSPP)
+  target_compile_definitions(test-poller PRIVATE MBPOLL_TEST_RTU)
+  target_include_directories(test-poller PRIVATE "${PROJECT_SOURCE_DIR}/3rdparty/libmodbuspp/tests")
 
-# Utils module tests
-add_executable(test_utils test_utils.c ../src/utils.c)
-target_include_directories(test_utils PRIVATE ../src)
-target_compile_definitions(test_utils PRIVATE SKIP_FAILURE_EXIT)
-add_test(NAME test_utils COMMAND test_utils)
-
-# These tests use assert(), which Release mode disables
-target_compile_options(test_serial PRIVATE -UNDEBUG)
-target_compile_options(test_utils PRIVATE -UNDEBUG)
-
-# Replace the libmodbus connect function to inspect the configured
-# timeout without opening a network connection or requiring a Modbus device.
-if(UNIX)
-  add_executable(test_connect_timeout test_connect_timeout.c
-    ../src/custom-rts.c ../src/serial.c ../src/chipio.c ../src/utils.c)
-  target_include_directories(test_connect_timeout PRIVATE
-    ${PROJECT_SOURCE_DIR} ${PROJECT_SOURCE_DIR}/src ${PROJECT_BINARY_DIR}
-    ${LIBMODBUS_INCLUDE_DIRS})
-  target_compile_definitions(test_connect_timeout PRIVATE SKIP_FAILURE_EXIT)
-  target_link_directories(test_connect_timeout PRIVATE ${LIBMODBUS_LIBRARY_DIRS})
-  target_link_libraries(test_connect_timeout PRIVATE ${LIBMODBUS_LIBRARIES} m)
-  add_test(NAME test_connect_timeout_default
-    COMMAND test_connect_timeout 1 0 -m tcp -1 127.0.0.1)
-  add_test(NAME test_connect_timeout_fractional
-    COMMAND test_connect_timeout 0 750000 -m tcp -o 0.75 -1 127.0.0.1)
-  add_test(NAME test_connect_timeout_slow
-    COMMAND test_connect_timeout 10 0 -m tcp -o 10 -1 127.0.0.1)
-
-  # The settings are displayed even if the port cannot be opened
-  if(NOT MBPOLL_GPIO_RTS)
-    add_test(NAME test_settings_displayed COMMAND mbpoll -m rtu -1 /dev/no-such-port)
-    set_tests_properties(test_settings_displayed PROPERTIES
-      PASS_REGULAR_EXPRESSION "/dev/no-such-port, +19200-8E1")
-  endif()
-
-  # The program itself, with simulated slaves
-  add_executable(test_rtu test_rtu.c)
-  # On ARM, libpiduino stops any program on a machine that is not a supported board
-  if(NOT MBPOLL_GPIO_RTS)
-    add_test(NAME test_rtu COMMAND test_rtu $<TARGET_FILE:mbpoll>)
-    set_tests_properties(test_rtu PROPERTIES TIMEOUT 60)
+  # The same commands with mbpoll 1, if it is installed: -DMBPOLL1=/usr/bin/mbpoll
+  add_executable(run-device run-device.cpp)
+  target_link_libraries(run-device PRIVATE ${MBPOLL_MODBUSPP})
+  target_include_directories(run-device PRIVATE "${PROJECT_SOURCE_DIR}/3rdparty/libmodbuspp/tests")
+  if(MBPOLL1)
+    add_test(NAME compare-with-mbpoll1 COMMAND "${CMAKE_CURRENT_SOURCE_DIR}/compare-with-mbpoll1"
+      ${MBPOLL1} $<TARGET_FILE:mbpoll2> $<TARGET_FILE:run-device>)
   endif()
 endif()
 
-if(WIN32)
-  # The reason must be displayed, not "No error"
-  add_test(NAME test_absent_port COMMAND mbpoll -m rtu -1 COM250)
-  set_tests_properties(test_absent_port PROPERTIES
-    PASS_REGULAR_EXPRESSION "Connection failed: No such file or directory")
-endif()
+# The Modbus library included in the programs works: a master and a server in the same program
+add_executable(test-modbuspp test-modbuspp.cpp)
+target_link_libraries(test-modbuspp PRIVATE ${MBPOLL_MODBUSPP})
+add_test(NAME test-modbuspp COMMAND test-modbuspp)
+
+# The programs themselves
+foreach(program mbpoll2 mbpollctl)
+  add_test(NAME ${program}-version COMMAND ${program} -V)
+  string(REGEX REPLACE "([.+])" "[\\1]" version "${MBPOLL_VERSION}")
+  set_tests_properties(${program}-version PROPERTIES PASS_REGULAR_EXPRESSION "^${version}[\r\n]+$")
+  add_test(NAME ${program}-no-argument COMMAND ${program})
+  set_tests_properties(${program}-no-argument PROPERTIES WILL_FAIL TRUE)
+endforeach()
+
+# The options are described everywhere
+add_test(NAME test-documentation COMMAND ${CMAKE_COMMAND} "-DPROGRAM=$<TARGET_FILE:mbpoll2>"
+  "-DSOURCE_DIR=${PROJECT_SOURCE_DIR}" -P "${CMAKE_CURRENT_SOURCE_DIR}/test-documentation.cmake")
+
+# The version found from the tags
+add_test(NAME test-version COMMAND ${CMAKE_COMMAND}
+  "-DSOURCE_DIR=${PROJECT_SOURCE_DIR}" "-DWORK_DIR=${CMAKE_CURRENT_BINARY_DIR}/version"
+  -P "${CMAKE_CURRENT_SOURCE_DIR}/test-version.cmake")
+
+get_property(tests DIRECTORY PROPERTY TESTS)
+set_tests_properties(${tests} PROPERTIES TIMEOUT 60)

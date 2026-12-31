@@ -1,0 +1,50 @@
+#compdef mbpoll2
+
+__mbpoll2_types() {
+  local -a types
+  local t n
+  types=('0:discrete output (coil)' '1:discrete input')
+  for t n in 3 'input register' 4 'output (holding) register'; do
+    types+=("$t:$n, 16 bits" "$t\\:int16:$n, signed" "$t\\:hex:$n, hexadecimal"
+      "$t\\:string:$n, characters" "$t\\:int:$n, 32-bit integer" "$t\\:float:$n, 32-bit float"
+      "$t\\:int64:$n, 64-bit integer" "$t\\:uint64:$n, 64-bit unsigned integer"
+      "$t\\:double:$n, 64-bit float")
+  done
+  _describe -t types 'type' types
+}
+
+__mbpoll2_devices() {
+  _alternative 'ports:serial port:_files' 'hosts:host:_hosts'
+}
+
+_arguments -s \
+  '(-m --mode)'{-m+,--mode=}'[protocol]:mode:(rtu tcp)' \
+  '(-a --slave)'{-a+,--slave=}'[slave address, or list for reading]:address:' \
+  '(-r --reference)'{-r+,--reference=}'[start reference, or list for reading]:reference:' \
+  '(-c --count)'{-c+,--count=}'[number of values to read (1-125)]:count:' \
+  '(-t --type)'{-t+,--type=}'[type of data]:type:__mbpoll2_types' \
+  '(-B --big-endian)'{-B,--big-endian}'[first register: most significant bits]' \
+  '(-u --report-id)'{-u,--report-id}'[read the description of the slave (rtu)]' \
+  '(-0 --pdu)'{-0,--pdu}'[the first reference is 0 instead of 1]' \
+  '(-W --write-multiple)'{-W,--write-multiple}'[write a single register with the function 16]' \
+  '(-1 --once -N --polls)'{-1,--once}'[poll only once]' \
+  '(-N --polls -1 --once)'{-N+,--polls=}'[stop after this number of polls]:number:' \
+  '(-l --poll-rate)'{-l+,--poll-rate=}'[time between two polls (100 ms or more)]:ms:' \
+  '(-o --timeout)'{-o+,--timeout=}'[time-out (0.01-10 s)]:seconds:' \
+  '(-q --quiet)'{-q,--quiet}'[do not display the settings]' \
+  '(-x --hex-reference)'{-x,--hex-reference}'[display the references in hexadecimal]' \
+  '(-Q --max-slave)'{-Q,--max-slave}'[accept the slave addresses 0 to 255]' \
+  '(-X --broadcast-reply)'{-X,--broadcast-reply}'[expect a response to a broadcast]' \
+  '(-p --port)'{-p+,--port=}'[tcp port (502)]:port:' \
+  '(-b --baudrate)'{-b+,--baudrate=}'[baudrate (19200)]:baudrate:(1200 2400 4800 9600 19200 38400 57600 115200)' \
+  '(-d --databits)'{-d+,--databits=}'[data bits]:data bits:(8)' \
+  '(-s --stopbits)'{-s+,--stopbits=}'[stop bits]:stop bits:(1 2)' \
+  '(-P --parity)'{-P+,--parity=}'[parity (even)]:parity:(none even odd)' \
+  '(-R --rts-after -F --rts-sending)'{-R,--rts-after}'[RS-485 driver, RTS is on after sending]' \
+  '(-F --rts-sending -R --rts-after)'{-F,--rts-sending}'[RS-485 driver, RTS is on when sending]' \
+  '(-v --verbose)'{-v,--verbose}'[display the exchanged frames]' \
+  '(- *)'{-h,--help}'[print the help]' \
+  '(- *)'{-V,--version}'[print the version]' \
+  '(- *)'{-w,--warranty}'[print the warranty]' \
+  '1:serial port or host:__mbpoll2_devices' \
+  '*:value to write:'

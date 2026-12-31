@@ -1,0 +1,78 @@
+name: Build and test
+
+on:
+  push:
+    branches: [ v2, v2-dev ]
+  pull_request:
+    branches: [ v2, v2-dev ]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  build:
+    name: ${{ matrix.name }}
+    runs-on: ${{ matrix.runner }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { name: Linux, runner: ubuntu-latest, shell: bash }
+          - { name: Linux sanitizers, runner: ubuntu-latest, shell: bash, type: Debug, sanitizers: 'ON' }
+          - { name: macOS, runner: macos-latest, shell: bash }
+          - { name: Windows MSVC, runner: windows-latest, shell: bash }
+          - { name: Windows MinGW, runner: windows-latest, shell: 'msys2 {0}' }
+    defaults:
+      run:
+        shell: ${{ matrix.shell }}
+    env:
+      TYPE: ${{ matrix.type || 'Release' }}
+      SANITIZERS: ${{ matrix.sanitizers || 'OFF' }}
+
+    steps:
+    - uses: actions/checkout@v4
+      with:
+        fetch-depth: 0
+
+    - name: Set up MinGW
+      if: matrix.name == 'Windows MinGW'
+      uses: msys2/setup-msys2@v2
+      with:
+        msystem: UCRT64
+        install: git mingw-w64-ucrt-x86_64-gcc mingw-w64-ucrt-x86_64-cmake mingw-w64-ucrt-x86_64-ninja
+
+    - name: Fetch the submodules
+      run: git submodule update --init --recursive --depth 1
+
+    # The reference of the test compare-with-mbpoll1: the published package, not a new build
+    - name: Install mbpoll 1
+      if: matrix.name == 'Linux'
+      env:
+        URL: https://github.com/epsilonrt/mbpoll/releases/download/v1.5.10/mbpoll_1.5.10_amd64.deb
+        SHA256: 0735c7f7ff378e196c03614f0e40c0e59d54d997dc760f066b6cf6fc2c287d7d
+      run: |
+        curl -fsSL --retry 3 -o "$RUNNER_TEMP/mbpoll.deb" "$URL"
+        echo "$SHA256  $RUNNER_TEMP/mbpoll.deb" | sha256sum -c
+        sudo apt-get update -q
+        sudo apt-get install -qy "$RUNNER_TEMP/mbpoll.deb"
+        echo "MBPOLL1=/usr/bin/mbpoll" >> "$GITHUB_ENV"
+
+    # The same commands on every system
+    - name: Configure
+      run: cmake -S . -B build -DCMAKE_BUILD_TYPE="$TYPE" -DMBPOLL_SANITIZERS="$SANITIZERS" -DMBPOLL1="$MBPOLL1"
+
+    - name: Build
+      run: cmake --build build --config "$TYPE" --parallel 4
+
+    - name: Test
+      run: ctest --test-dir build -C "$TYPE" --output-on-failure
+
+    # The command given to the users, with the build above
+    - name: Report
+      if: matrix.type != 'Debug'
+      run: cmake -DBUILD_DIR=build -P tests/try-mbpoll2.cmake
