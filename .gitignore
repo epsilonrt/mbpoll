@@ -16,3 +16,5 @@ version.*
 build*/
 libmodbus/
 cmake-build*/
+# Personal instructions for Claude Code
+CLAUDE.local.md

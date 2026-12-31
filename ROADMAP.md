@@ -81,19 +81,17 @@ mbpollctl log 1 -f
 - Without `-m`, only `COMn`, `/dev/...` and existing files are serial ports. `server1` or `plc.example.com` are now hosts.
 - `-c` is refused, with a message, when it is too large for the data type or given with a list of references.
 - `-d 7` is refused: 7 data bits are only for Modbus ASCII, which is not supported.
-- The special build for ChipIo (`-i`, `-n`) is removed.
+- The support of ChipIo (`-i`, `-n`), which needs a special build, is removed. It remains in mbpoll 1.
 
 Any other difference is a bug: please [report it](https://github.com/epsilonrt/mbpoll/issues).
 
 ## Platforms
 
-Each release is tested on a real RS-485 line with Debian (amd64), Raspberry Pi (arm64 and armhf), macOS (Intel) and Windows (x64).
+Each release is tested on a real RS-485 line with Debian (amd64), Raspberry Pi (arm64 and armhf), macOS (Intel) and Windows (x64). The direction of the RS-485 line driven by RTS, or by a GPIO pin, is tested on Raspberry Pi 4 and 5.
 
 **We need testers for the platforms we do not have:**
 
 - Mac with Apple Silicon and a serial adapter
-- Raspberry Pi 4 and 5, with RTS on a GPIO pin
-- RS-485 interfaces whose direction is driven by RTS
 - Windows on ARM64
 - FreeBSD
 - Alpine, Fedora, RHEL and derivatives
@@ -117,6 +115,7 @@ mbpoll 1 stays on the `master` branch and keeps receiving fixes, but no new feat
 
 ## Take part
 
+- **Progress**: [public project](https://github.com/users/epsilonrt/projects/9)
 - **Ideas and opinions**: [Discussions](https://github.com/epsilonrt/mbpoll/discussions)
 - **Bugs and test reports**: [Issues](https://github.com/epsilonrt/mbpoll/issues)
 - **Code**: pull requests to the `v2-dev` branch, see [CONTRIBUTING.md](CONTRIBUTING.md)
