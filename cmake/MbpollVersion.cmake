@@ -14,15 +14,20 @@ if(NOT _description MATCHES "^v2\\.")
   set(_description "")
   find_package(Git QUIET)
   if(GIT_FOUND)
-    # Only the repository of the sources, not another one around a copy without history
     get_filename_component(_root "${CMAKE_CURRENT_LIST_DIR}" DIRECTORY)
-    get_filename_component(_parent "${_root}" DIRECTORY)
-    set(_git ${CMAKE_COMMAND} -E env "GIT_CEILING_DIRECTORIES=${_parent}" ${GIT_EXECUTABLE})
-    execute_process(COMMAND ${_git} describe --tags --match "v2.*"
+    # Only the repository of the sources, not another one around a copy without history: the
+    # prefix is empty at the root of a repository. GIT_CEILING_DIRECTORIES would do it too, but
+    # the git of MSYS2 takes the colon of D:/ for a separator.
+    execute_process(COMMAND ${GIT_EXECUTABLE} rev-parse --show-prefix
+      WORKING_DIRECTORY "${_root}" RESULT_VARIABLE _result OUTPUT_VARIABLE _prefix
+      OUTPUT_STRIP_TRAILING_WHITESPACE ERROR_QUIET)
+  endif()
+  if(GIT_FOUND AND _result EQUAL 0 AND _prefix STREQUAL "")
+    execute_process(COMMAND ${GIT_EXECUTABLE} describe --tags --match "v2.*"
       WORKING_DIRECTORY "${_root}" OUTPUT_VARIABLE _description
       OUTPUT_STRIP_TRAILING_WHITESPACE ERROR_QUIET)
     if(NOT _description)
-      execute_process(COMMAND ${_git} rev-parse --short HEAD
+      execute_process(COMMAND ${GIT_EXECUTABLE} rev-parse --short HEAD
         WORKING_DIRECTORY "${_root}" OUTPUT_VARIABLE _sha
         OUTPUT_STRIP_TRAILING_WHITESPACE ERROR_QUIET)
       if(_sha)
