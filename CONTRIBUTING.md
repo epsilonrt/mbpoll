@@ -1,4 +1,6 @@
-# Contributing to mbpoll
+# Contributing to mbpoll 2
+
+This branch is for version 2. For mbpoll 1, see the [guide of the `master` branch](https://github.com/epsilonrt/mbpoll/blob/master/CONTRIBUTING.md).
 
 First off, thank you for considering contributing to mbpoll! 🎉
 
@@ -9,61 +11,51 @@ First off, thank you for considering contributing to mbpoll! 🎉
 - Check the [existing issues](https://github.com/epsilonrt/mbpoll/issues) to avoid duplicates.
 - Use a clear and descriptive title.
 - Describe the steps to reproduce the bug.
-- Include your OS, mbpoll version (`mbpoll -V`), and any relevant logs.
+- Include your OS, mbpoll 2 version (`mbpoll2 -V`), and any relevant logs.
+- If mbpoll 1 behaves differently, give the result of both. The expected differences are in the [roadmap](ROADMAP.md#differences-from-mbpoll-1).
 
 ### Suggesting Features
 
-- Open an issue with the `enhancement` label.
+- Look at the [roadmap](ROADMAP.md) first.
+- Open a [discussion](https://github.com/epsilonrt/mbpoll/discussions): others can comment and vote.
 - Explain the use case and why this feature would be useful.
+
+### Testing a Platform
+
+Reports are welcome even when everything works. The [roadmap](ROADMAP.md#platforms) lists the platforms we do not have.
 
 ### Pull Requests
 
 1. **Fork** the repository.
-2. **Create a branch** from `dev` (not `master`):
+2. **Create a branch** from `v2-dev` (not `v2`):
    ```bash
-   git checkout dev
-   git pull origin dev
+   git checkout v2-dev
+   git pull origin v2-dev
    git checkout -b my-feature
    ```
 3. **Make your changes** and commit with clear messages.
 4. **Test your changes** — make sure the project builds on your platform.
-5. **Push** your branch and open a PR **targeting `dev`**.
+5. **Push** your branch and open a PR **targeting `v2-dev`**.
 
-> ⚠️ **Important:** All pull requests must target the `dev` branch.  
-> PRs against `master` will not be accepted, as `master` is reserved for stable releases only.
+> ⚠️ **Important:** Pull requests for version 2 must target the `v2-dev` branch.  
+> PRs against `v2` will not be accepted, as `v2` is reserved for releases only.
 
 ### Coding Guidelines
 
-- Follow the existing code style (C99, 2-space indentation).
+- Follow the existing code style (C++17, 2-space indentation).
 - Keep commits focused — one logical change per commit.
 - Update documentation if your change affects usage or options.
-
-### Build Instructions
-
-See the [README](README.md#build-from-source) for detailed build instructions.
-
-Quick summary:
-
-```bash
-mkdir build
-cd build
-cmake ..
-make
-```
-
-### Running Tests
-
-```bash
-cd build
-ctest
-```
+- Keep the options of mbpoll 1 compatible.
+- What concerns the protocol, the connection or the JSON files belongs to [libmodbuspp](https://github.com/epsilonrt/libmodbuspp).
 
 ## Branch Strategy
 
-| Branch    | Purpose                          |
-|-----------|----------------------------------|
-| `master`  | Stable releases only             |
-| `dev`     | Active development, PR target    |
+| Branch    | Purpose                                   |
+|-----------|-------------------------------------------|
+| `v2`      | Releases of version 2 only                |
+| `v2-dev`  | Development of version 2, PR target       |
+| `master`  | Stable releases of mbpoll 1 only          |
+| `dev`     | Fixes of mbpoll 1, PR target              |
 
 ## License
 
