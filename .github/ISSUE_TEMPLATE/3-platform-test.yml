@@ -1,0 +1,61 @@
+name: Test report for mbpoll 2
+description: You tried mbpoll2 on a platform (from the first alpha), even if everything works
+title: "Test report: "
+labels: [v2, platform]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thank you! The platforms we do not have are listed in the [roadmap](https://github.com/epsilonrt/mbpoll/blob/v2/ROADMAP.md#platforms).
+
+        **Only write to a device if you know the effect of the values.** Reading is enough for a useful report.
+  - type: input
+    id: version
+    attributes:
+      label: Version
+      description: Result of `mbpoll2 -V`
+    validations:
+      required: true
+  - type: input
+    id: system
+    attributes:
+      label: System
+      description: System, version and processor
+      placeholder: macOS 26, Apple M2
+    validations:
+      required: true
+  - type: checkboxes
+    id: tried
+    attributes:
+      label: What you tried
+      options:
+        - label: Master, TCP
+        - label: Master, RTU on a real serial line
+        - label: RTS on RS-485
+        - label: RTS on a GPIO pin
+        - label: Server
+        - label: Router
+        - label: mbpollctl
+  - type: dropdown
+    id: result
+    attributes:
+      label: Result
+      options:
+        - Everything works
+        - Some things do not work
+        - It does not install or start
+    validations:
+      required: true
+  - type: textarea
+    id: details
+    attributes:
+      label: Details
+      description: Report of the test script, or the commands and their output. Hide the host names and addresses you want to keep private.
+      render: text
+    validations:
+      required: true
+  - type: input
+    id: hardware
+    attributes:
+      label: Hardware
+      description: Serial adapter and Modbus device, if any
