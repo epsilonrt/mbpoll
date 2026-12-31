@@ -104,7 +104,7 @@ Each release is tested on a real RS-485 line with Debian (amd64), Raspberry Pi (
 - Alpine, Fedora, RHEL and derivatives
 - big-endian processors
 
-A test script will come with the first alpha. It needs no Modbus device, and writes a report to paste in an issue.
+The command `cmake -P tests/try-mbpoll2.cmake`, in the directory of the sources, builds mbpoll2, runs its tests and writes a report to paste in an issue. It needs no Modbus device: see the [README](README.md#test-your-platform).
 
 Windows 10 version 1803 or later will be required for `mbpollctl`.
 

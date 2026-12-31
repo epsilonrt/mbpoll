@@ -2,7 +2,7 @@
 
 Copyright © 2015-2026 Pascal JEAN, All rights reserved.
 
-> **Version 2 is under development.** It has no release yet, but `mbpoll2` can already be [built](#build) and tried as a master. For the stable version, see [mbpoll 1](https://github.com/epsilonrt/mbpoll/tree/master).
+> **Version 2 is under development.** The alphas are for testing, not for production: `mbpoll2` only works as a master for now. For the stable version, see [mbpoll 1](https://github.com/epsilonrt/mbpoll/tree/master).
 
 ---
 
@@ -27,6 +27,18 @@ The [roadmap](ROADMAP.md) gives the content, the dates and the differences from 
 
 > **Note:** mbpoll's output syntax and command line option syntax is similar to the original modpoll command line program published by proconX. However mbpoll is a completely independent project and based on different source code than the original modpoll program. mbpoll is distributed under the GPL license, but the original modpoll program is not covered by the GPL license.
 
+## Install
+
+Take the package of your system in the [releases](https://github.com/epsilonrt/mbpoll/releases), those whose version starts with 2. They install next to mbpoll 1 and need no other library.
+
+| System | File |
+|---|---|
+| Debian 12 or later, Ubuntu 24.04 or later, Raspberry Pi OS | `mbpoll2_..._amd64.deb`, `_arm64.deb` or `_armhf.deb` (all the Raspberry Pi): `sudo apt install ./mbpoll2_..._arm64.deb` |
+| macOS 11 or later, Intel and Apple Silicon | `mbpoll2_..._macos_universal.pkg` |
+| Windows x64 | `mbpoll2-setup-....exe` |
+
+The macOS and Windows packages are not signed: the system asks for a confirmation. The alphas are not in our APT repository.
+
 ## Build
 
 You need git, CMake 3.16 or later and a C++17 compiler (GCC, Clang, MSVC or MinGW). The libraries are included.
@@ -40,6 +52,20 @@ ctest --test-dir build -C Release --output-on-failure
 ```
 
 The programs are in `build/bin`, or `build/bin/Release` with Visual Studio. They can be used without being installed.
+
+### Test your platform
+
+This command builds mbpoll2, runs its tests and writes a report to paste in a [test report](https://github.com/epsilonrt/mbpoll/issues/new/choose), even if everything works. No Modbus device is needed:
+
+```sh
+cmake -P tests/try-mbpoll2.cmake
+```
+
+It can also read a real device, with the options of mbpoll2. It never writes in it:
+
+```sh
+cmake "-DREAD=-a 10 -b 38400 -r 1 -c 4 /dev/ttyUSB0" -P tests/try-mbpoll2.cmake
+```
 
 ## Examples
 

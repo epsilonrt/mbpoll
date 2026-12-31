@@ -22,7 +22,7 @@ First off, thank you for considering contributing to mbpoll! 🎉
 
 ### Testing a Platform
 
-Reports are welcome even when everything works. The [roadmap](ROADMAP.md#platforms) lists the platforms we do not have.
+Reports are welcome even when everything works. The [roadmap](ROADMAP.md#platforms) lists the platforms we do not have, and the [README](README.md#test-your-platform) gives the command that writes the report.
 
 ### Pull Requests
 

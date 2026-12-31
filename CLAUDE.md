@@ -13,7 +13,7 @@ git submodule update --init --recursive
 cmake -S . -B build && cmake --build build --parallel && ctest --test-dir build --output-on-failure
 ```
 
-`-DCMAKE_BUILD_TYPE=Debug -DMBPOLL_SANITIZERS=ON` finds memory errors. `-DMBPOLL1=/usr/bin/mbpoll` runs the same commands with mbpoll 1 and compares the results; the CI does it on Linux with the published 1.5.10. The version comes from the tags `v2.*`, see `cmake/MbpollVersion.cmake`.
+`-DCMAKE_BUILD_TYPE=Debug -DMBPOLL_SANITIZERS=ON` finds memory errors. `-DMBPOLL1=/usr/bin/mbpoll` runs the same commands with mbpoll 1 and compares the results; the CI does it on Linux with the published 1.5.10. `cmake -P tests/try-mbpoll2.cmake` does it all and writes a report for the users: keep it compatible with CMake 3.16. The version comes from the tags `v2.*`, see `cmake/MbpollVersion.cmake`.
 
 ## Branches
 

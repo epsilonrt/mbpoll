@@ -71,3 +71,8 @@ jobs:
 
     - name: Test
       run: ctest --test-dir build -C "$TYPE" --output-on-failure
+
+    # The command given to the users, with the build above
+    - name: Report
+      if: matrix.type != 'Debug'
+      run: cmake -DBUILD_DIR=build -P tests/try-mbpoll2.cmake
