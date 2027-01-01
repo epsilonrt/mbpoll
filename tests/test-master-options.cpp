@@ -70,13 +70,13 @@ static void link() {
   CHECK (refuses ({"-R", "-F", "COM1"}, "together"));
 
   // The port, or a GPIO line: LINE or CHIP:LINE, never the next argument
-  CHECK (!parse ({"-R", "COM1"}).rtsPin);
+  CHECK (!parse ({"-R", "COM1"}).rtsGpio);
   s = parse ({"-1R7", "COM1"});
-  CHECK (s.rts == Rts::AfterSending && s.rtsPin && s.rtsPin->chip == 0 && s.rtsPin->offset == 7);
+  CHECK (s.rts == Rts::AfterSending && s.rtsGpio && s.rtsGpio->chip == 0 && s.rtsGpio->offset == 7);
   s = parse ({"-F1:203", "COM1"});
-  CHECK (s.rts == Rts::Sending && s.rtsPin && s.rtsPin->chip == 1 && s.rtsPin->offset == 203);
+  CHECK (s.rts == Rts::Sending && s.rtsGpio && s.rtsGpio->chip == 1 && s.rtsGpio->offset == 203);
   s = parse ({"--rts-after=1:08", "COM1"});
-  CHECK (s.rtsPin && s.rtsPin->chip == 1 && s.rtsPin->offset == 8);
+  CHECK (s.rtsGpio && s.rtsGpio->chip == 1 && s.rtsGpio->offset == 8);
   CHECK (refuses ({"-RGPIO7", "COM1"}, "GPIO line"));
   CHECK (refuses ({"-R-1", "COM1"}, "GPIO line"));
   CHECK (refuses ({"-R1:", "COM1"}, "GPIO line"));

@@ -20,7 +20,7 @@ namespace mbpoll {
     configure();
     open();
     if (!m_settings.quiet) {
-      m_output.settings (m_rtsPin ? m_rtsPin->description() : "");
+      m_output.settings (rtsGpio());
     }
     if (m_settings.reportSlaveId) {
       reportSlaveId();
@@ -70,22 +70,24 @@ namespace mbpoll {
   }
 
   void Poller::configureRts() {
-    if (m_settings.rtsPin) {
-      m_rtsPin = std::make_unique<RtsPin> (*m_settings.rtsPin, m_settings.rts);
-      if (!m_master.rtu().setCustomRts ([this] (bool on) { m_rtsPin->set (on); })) {
-        throw std::runtime_error ("Cannot use a GPIO line for RTS: " + Modbus::Device::lastError());
-      }
+    if (m_settings.rtsGpio) {
+      m_master.rtu().setRtsGpio (m_settings.rtsGpio->offset, m_settings.rtsGpio->chip);
     }
-    if (!m_master.rtu().setRts (m_settings.rts == Rts::Sending ? Modbus::RtsUp : Modbus::RtsDown)) {
+    if (!m_master.rtu().setRts (m_settings.rts == Rts::Sending ? Modbus::RtsUp : Modbus::RtsDown) &&
+        !m_settings.rtsGpio) { // with a GPIO line, open() fails and tells why
       m_output.message ("Warning: RTS cannot be used on this system, -R and -F have no effect");
     }
+  }
+
+  std::string Poller::rtsGpio() {
+    return m_settings.mode == Mode::Rtu ? m_master.rtu().rtsGpio() : "";
   }
 
   void Poller::open() {
     if (!m_master.open()) {
       if (!m_settings.quiet) {
         // The settings, default values included, help to find the reason
-        m_output.link (m_rtsPin ? m_rtsPin->description() : "");
+        m_output.link (rtsGpio());
       }
       throw std::runtime_error ("Connection failed: " + m_master.openError());
     }

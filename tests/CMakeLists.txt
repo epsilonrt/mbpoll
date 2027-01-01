@@ -4,20 +4,18 @@ add_executable(test-program test-program.cpp)
 target_link_libraries(test-program PRIVATE mbpoll2-app mbpollctl-app)
 add_test(NAME test-program COMMAND test-program)
 
-foreach(test test-number test-data-type test-batch test-master-options test-poller test-rts-pin)
+foreach(test test-number test-data-type test-batch test-master-options test-poller)
   add_executable(${test} ${test}.cpp)
   target_link_libraries(${test} PRIVATE mbpoll2-app)
   add_test(NAME ${test} COMMAND ${test})
 endforeach()
-if(MBPOLL_HAS_GPIO)
-  target_compile_definitions(test-rts-pin PRIVATE MBPOLL_HAS_GPIO)
-endif()
-# The RtsPin of test-poller replaces that of the library: no line of the computer is used
-target_sources(test-poller PRIVATE fake-rts-pin.cpp)
 # The simulated serial line of test-poller needs pseudo-terminals
 if(UNIX AND NOT MBPOLL_SYSTEM_MODBUSPP)
   target_compile_definitions(test-poller PRIVATE MBPOLL_TEST_RTU)
-  target_include_directories(test-poller PRIVATE "${PROJECT_SOURCE_DIR}/3rdparty/libmodbuspp/tests")
+  # fake-rts-gpio.cpp replaces a part of libmodbuspp: no GPIO line of the computer is used
+  target_sources(test-poller PRIVATE fake-rts-gpio.cpp)
+  target_include_directories(test-poller PRIVATE "${PROJECT_SOURCE_DIR}/3rdparty/libmodbuspp/tests"
+    "${PROJECT_SOURCE_DIR}/3rdparty/libmodbuspp/src")
 
   # The same commands with mbpoll 1, if it is installed: -DMBPOLL1=/usr/bin/mbpoll
   add_executable(run-device run-device.cpp)

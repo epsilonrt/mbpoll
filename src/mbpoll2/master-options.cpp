@@ -231,7 +231,7 @@ namespace mbpoll {
       const auto number = [] (const char *name, const std::string &digits) {
         return static_cast<int> (parseInteger (name, digits, 0, UINT16_MAX, 10));
       };
-      s.rtsPin = colon == std::string::npos ? GpioLine {0, number ("GPIO line", text)}
+      s.rtsGpio = colon == std::string::npos ? GpioLine {0, number ("GPIO line", text)}
                  : GpioLine {number ("GPIO chip", text.substr (0, colon)),
                              number ("GPIO line", text.substr (colon + 1))};
     }

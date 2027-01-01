@@ -43,7 +43,7 @@ namespace mbpoll {
     char parity = 'E';
     int stopbits = 1;
     Rts rts = Rts::None;
-    std::optional<GpioLine> rtsPin; // instead of the RTS signal of the port
+    std::optional<GpioLine> rtsGpio; // instead of the RTS signal of the port
     double timeout = 1.0;         // s
     bool maxSlaveQuirk = false;
     bool broadcastReplyQuirk = false;

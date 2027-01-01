@@ -34,7 +34,6 @@ A layer only uses those below it. mbpoll-core knows neither program.
 | `MasterOptions` | `src/mbpoll2` | Options of the master: checks them and gives a `Settings` | done |
 | `Settings` | `src/mbpoll2` | What to do: a plain structure, without parsing | done |
 | `Poller` | `src/mbpoll2` | Reads and writes as a master, with the polling loop | done |
-| `RtsPin` | `src/mbpoll2` | Direction of a RS-485 driver given by a GPIO line: `rts-pin-linux.cpp`, and `rts-pin-none.cpp` for the systems without GPIO | done |
 | `TextOutput` | `src/mbpoll2` | Display of the values and of the messages | done |
 | `Mbpollctl` | `src/mbpollctl` | Commands of mbpollctl | started |
 
@@ -52,6 +51,6 @@ Planned, to be adjusted when they are written:
 
 ## Tests
 
-Each class has its test in `tests/`, written with `check.h`. The tests need no hardware: a Modbus server runs in the test, or at the other end of a pseudo-terminal. `test-poller` replaces `RtsPin` by `fake-rts-pin.cpp`, which records the levels.
+Each class has its test in `tests/`, written with `check.h`. The tests need no hardware: a Modbus server runs in the test, or at the other end of a pseudo-terminal. In `test-poller`, `fake-rts-gpio.cpp` replaces the GPIO line of libmodbuspp and records its levels.
 
 `tests/compare-with-mbpoll1` runs the same commands with mbpoll 1 and mbpoll2, and compares the values, the errors, what is written in the slave and the exit codes. It is one of the tests with `-DMBPOLL1=/usr/bin/mbpoll` (Linux and macOS). Add a command to it with each option of mbpoll 1 that changes.

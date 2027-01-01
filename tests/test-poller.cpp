@@ -2,9 +2,9 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // The program against a Modbus server, in TCP and on a simulated serial line
 #include "device.h"
-#include "fake-rts-pin.h"
 #include "mbpoll2/mbpoll2.h"
 #ifdef MBPOLL_TEST_RTU
+#include "fake-rts-gpio.h"
 #include <serial-line.h>
 #endif
 
@@ -120,6 +120,11 @@ namespace {
     CHECK (contains (r.err, "mbpoll2: Connection failed: 127.0.0.1:15139: "));
     r = run ({"-1q", "-m", "rtu", "/no/such/port"});
     CHECK (r.code == 1 && r.err.find ("mbpoll2: Connection failed: /no/such/port: ") == 0);
+#ifdef _WIN32
+    r = run ({"-1q", "-R7", "COM250"});
+    CHECK (r.code == 1 && contains (r.err, "mbpoll2: Connection failed: COM250: "));
+    CHECK (contains (r.err, "it needs Linux 5.10 or later"));
+#endif
   }
 }
 
