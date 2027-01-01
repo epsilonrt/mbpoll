@@ -24,6 +24,7 @@ jobs:
         include:
           - { name: Linux, runner: ubuntu-latest, shell: bash }
           - { name: Linux sanitizers, runner: ubuntu-latest, shell: bash, type: Debug, sanitizers: 'ON' }
+          - { name: Linux thread sanitizer, runner: ubuntu-latest, shell: bash, type: Debug, threads: 'ON' }
           - { name: macOS, runner: macos-latest, shell: bash }
           - { name: Windows MSVC, runner: windows-latest, shell: bash }
           - { name: Windows MinGW, runner: windows-latest, shell: 'msys2 {0}' }
@@ -33,6 +34,7 @@ jobs:
     env:
       TYPE: ${{ matrix.type || 'Release' }}
       SANITIZERS: ${{ matrix.sanitizers || 'OFF' }}
+      THREADS: ${{ matrix.threads || 'OFF' }}
 
     steps:
     - uses: actions/checkout@v4
@@ -64,7 +66,7 @@ jobs:
 
     # The same commands on every system
     - name: Configure
-      run: cmake -S . -B build -DCMAKE_BUILD_TYPE="$TYPE" -DMBPOLL_SANITIZERS="$SANITIZERS" -DMBPOLL1="$MBPOLL1"
+      run: cmake -S . -B build -DCMAKE_BUILD_TYPE="$TYPE" -DMBPOLL_SANITIZERS="$SANITIZERS" -DMBPOLL_THREAD_SANITIZER="$THREADS" -DMBPOLL1="$MBPOLL1"
 
     - name: Build
       run: cmake --build build --config "$TYPE" --parallel 4

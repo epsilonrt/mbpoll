@@ -12,6 +12,7 @@ include(GNUInstallDirs)
 option(MBPOLL_SYSTEM_MODBUSPP
   "Use the libmodbuspp of the system instead of including ours" OFF)
 option(MBPOLL_SANITIZERS "Build with the address and undefined behaviour sanitizers" OFF)
+option(MBPOLL_THREAD_SANITIZER "Build with the thread sanitizer" OFF)
 
 if(NOT CMAKE_BUILD_TYPE AND NOT CMAKE_CONFIGURATION_TYPES)
   set(CMAKE_BUILD_TYPE Release CACHE STRING "Type of build" FORCE)
@@ -34,6 +35,9 @@ endif()
 if(MBPOLL_SANITIZERS)
   add_compile_options(-fsanitize=address,undefined -fno-sanitize-recover=all -fno-omit-frame-pointer)
   add_link_options(-fsanitize=address,undefined)
+elseif(MBPOLL_THREAD_SANITIZER)
+  add_compile_options(-fsanitize=thread -fno-omit-frame-pointer)
+  add_link_options(-fsanitize=thread)
 endif()
 
 # ---- Libraries ---------------------------------------------------------------
