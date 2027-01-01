@@ -30,22 +30,24 @@ A layer only uses those below it. mbpoll-core knows neither program.
 | `Program` | `src/core` | Common options, errors, exit code. Base class of both programs | done |
 | `SyntaxError` | `src/core` | Wrong command line | done |
 | `DataType` | `src/core` | Choice of a type (`int16`, `float`, `int64`...), its display and its parsing. `Modbus::Data` converts the registers. | done |
-| `Mbpoll2` | `src/mbpoll2` | Starts the master, the server or the router | master |
+| `Mbpoll2` | `src/mbpoll2` | Starts the master, the server or the router | done |
 | `MasterOptions` | `src/mbpoll2` | Options of the master: checks them and gives a `Settings` | done |
 | `Settings` | `src/mbpoll2` | What to do: a plain structure, without parsing | done |
 | `Poller` | `src/mbpoll2` | Reads and writes as a master, with the polling loop | done |
 | `TextOutput` | `src/mbpoll2` | Display of the values and of the messages | done |
+| `ServiceOptions` | `src/mbpoll2` | Options of the servers and routers: checks them and gives a `ServiceSettings` | done |
+| `Service` | `src/mbpoll2` | Server or router in service: its loop, its events and its errors | foreground |
+| `Log` | `src/mbpoll2` | Log on the standard error or in a file, used by several threads | done |
 | `Mbpollctl` | `src/mbpollctl` | Commands of mbpollctl | started |
 
-Two simple functions do not need a class: `core/number.h` reads the numbers and the lists such as `32,33,36:40`, and `mbpoll2/batch.h` groups the references read by the same request.
+Some simple functions do not need a class: `core/number.h` reads the numbers and the lists such as `32,33,36:40`, `mbpoll2/batch.h` groups the references read by the same request, and `mbpoll2/stop-signal.h` tells when the program must end, with one source file per system.
 
 Planned, to be adjusted when they are written:
 
 | Class | Role | Version |
 |---|---|---|
 | `Output` | Interface of `TextOutput`, `JsonOutput` and `CsvOutput` | alpha.3 |
-| `Service` | Server or router in service, whose loop also answers `mbpollctl` | alpha.2 |
-| `Daemon`, `Log` | Background process, log file | alpha.2 |
+| `Daemon` | Background process, and the size of its log | alpha.2 |
 | `Registry` | Numbers and files of the running instances | alpha.2 |
 | `ControlServer`, `ControlClient` | Both ends of the local socket, and their messages | alpha.2 |
 

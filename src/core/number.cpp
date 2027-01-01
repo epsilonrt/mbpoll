@@ -4,6 +4,7 @@
 #include "core/syntax-error.h"
 
 #include <algorithm>
+#include <cctype>
 #include <cerrno>
 #include <climits>
 #include <cmath>
@@ -105,6 +106,21 @@ namespace mbpoll {
       illegalValue (name, text);
     }
     return list;
+  }
+
+  std::string lowerCase (std::string text) {
+    std::transform (text.begin(), text.end(), text.begin(),
+                    [] (unsigned char c) { return static_cast<char> (std::tolower (c)); });
+    return text;
+  }
+
+  int parseChoice (const std::string &name, const std::string &text,
+                   const std::vector<std::string> &words) {
+    const auto it = std::find (words.begin(), words.end(), lowerCase (text));
+    if (it == words.end()) {
+      throw SyntaxError ("Illegal " + name + ": " + text);
+    }
+    return static_cast<int> (it - words.begin());
   }
 
   std::string toText (const std::vector<int> &list) {

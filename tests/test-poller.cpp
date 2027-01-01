@@ -2,42 +2,15 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // The program against a Modbus server, in TCP and on a simulated serial line
 #include "device.h"
-#include "mbpoll2/mbpoll2.h"
+#include "run.h"
 #ifdef MBPOLL_TEST_RTU
 #include "fake-rts-gpio.h"
 #include <serial-line.h>
 #endif
 
 #include <atomic>
-#include <chrono>
-#include <sstream>
 
 namespace {
-
-  struct Result {
-    int code;
-    std::string out;
-    std::string err;
-  };
-
-  Result run (std::vector<std::string> arguments,
-              std::function<bool()> stopped = [] { return false; }) {
-    std::ostringstream out, err;
-    std::vector<const char *> argv {"mbpoll2"};
-    for (const std::string &a : arguments) {
-      argv.push_back (a.c_str());
-    }
-    const int code = mbpoll::Mbpoll2 (out, err, stopped).run (static_cast<int> (argv.size()), argv.data());
-    return {code, out.str(), err.str()};
-  }
-
-  bool contains (const std::string &text, const std::string &part) {
-    if (text.find (part) == std::string::npos) {
-      std::cerr << "\"" << part << "\" is not in:\n" << text << std::endl;
-      return false;
-    }
-    return true;
-  }
 
   // Same behaviour on both links, which are the last arguments
   void readAndWrite (Device &device, const std::vector<std::string> &link) {

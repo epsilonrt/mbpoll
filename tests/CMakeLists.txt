@@ -4,7 +4,8 @@ add_executable(test-program test-program.cpp)
 target_link_libraries(test-program PRIVATE mbpoll2-app mbpollctl-app)
 add_test(NAME test-program COMMAND test-program)
 
-foreach(test test-number test-data-type test-batch test-master-options test-poller)
+foreach(test test-number test-data-type test-batch test-log test-master-options test-poller
+    test-service-options test-service)
   add_executable(${test} ${test}.cpp)
   target_link_libraries(${test} PRIVATE mbpoll2-app)
   add_test(NAME ${test} COMMAND ${test})
@@ -17,6 +18,9 @@ if(UNIX AND NOT MBPOLL_SYSTEM_MODBUSPP)
   target_include_directories(test-poller PRIVATE "${PROJECT_SOURCE_DIR}/3rdparty/libmodbuspp/tests"
     "${PROJECT_SOURCE_DIR}/3rdparty/libmodbuspp/src")
 
+  target_compile_definitions(test-service PRIVATE MBPOLL_TEST_RTU)
+  target_include_directories(test-service PRIVATE "${PROJECT_SOURCE_DIR}/3rdparty/libmodbuspp/tests")
+
   # The same commands with mbpoll 1, if it is installed: -DMBPOLL1=/usr/bin/mbpoll
   add_executable(run-device run-device.cpp)
   target_link_libraries(run-device PRIVATE ${MBPOLL_MODBUSPP})
@@ -25,6 +29,12 @@ if(UNIX AND NOT MBPOLL_SYSTEM_MODBUSPP)
     add_test(NAME compare-with-mbpoll1 COMMAND "${CMAKE_CURRENT_SOURCE_DIR}/compare-with-mbpoll1"
       ${MBPOLL1} $<TARGET_FILE:mbpoll2> $<TARGET_FILE:run-device>)
   endif()
+endif()
+
+if(UNIX)
+  # Signals, sent to the program itself
+  add_test(NAME test-stop-signal COMMAND sh "${CMAKE_CURRENT_SOURCE_DIR}/test-stop-signal.sh"
+    $<TARGET_FILE:mbpoll2> "${CMAKE_CURRENT_BINARY_DIR}/stop-signal")
 endif()
 
 # The Modbus library included in the programs works: a master and a server in the same program

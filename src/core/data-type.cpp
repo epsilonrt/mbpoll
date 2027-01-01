@@ -69,9 +69,7 @@ namespace mbpoll {
     : m_format (format), m_endian (endian) {}
 
   DataType::Format DataType::parseFormat (const std::string &text) {
-    std::string lower (text);
-    std::transform (lower.begin(), lower.end(), lower.begin(),
-                    [] (unsigned char c) { return static_cast<char> (std::tolower (c)); });
+    const std::string lower = lowerCase (text);
     for (const Name &name : Names) {
       if (lower == name.text) {
         return name.format;

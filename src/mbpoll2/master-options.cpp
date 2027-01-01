@@ -4,9 +4,8 @@
 #include "core/number.h"
 #include "core/syntax-error.h"
 
-#include <algorithm>
-#include <cctype>
 #include <climits>
+#include <initializer_list>
 #include <sys/stat.h>
 
 namespace mbpoll {
@@ -18,26 +17,10 @@ namespace mbpoll {
     constexpr int MinPollRate = 100;
     constexpr double MinTimeout = 0.01, MaxTimeout = 10;
 
-    std::string lower (std::string text) {
-      std::transform (text.begin(), text.end(), text.begin(),
-                      [] (unsigned char c) { return static_cast<char> (std::tolower (c)); });
-      return text;
-    }
-
     // The last one if the option is repeated, as in mbpoll 1
     template <class Option>
     std::string last (const Option &option) {
       return option->value (option->count() - 1);
-    }
-
-    // The value of an option among a list
-    int choice (const std::string &name, const std::string &text,
-                const std::vector<std::string> &names) {
-      const auto it = std::find (names.begin(), names.end(), lower (text));
-      if (it == names.end()) {
-        throw SyntaxError ("Illegal " + name + ": " + text);
-      }
-      return static_cast<int> (it - names.begin());
     }
 
     int integer (const std::string &name, const std::string &text, int min, int max) {
@@ -116,7 +99,7 @@ namespace mbpoll {
   }
 
   bool MasterOptions::isSerialPort (const std::string &device) {
-    const std::string name = lower (device);
+    const std::string name = lowerCase (device);
 
     if (name.compare (0, 5, "/dev/") == 0) {
       return true;
@@ -129,6 +112,21 @@ namespace mbpoll {
     // e.g. a link to a port. A directory may have the name of a host.
     struct stat st;
     return ::stat (device.c_str(), &st) == 0 && (st.st_mode & S_IFMT) != S_IFDIR;
+  }
+
+  std::vector<std::string> MasterOptions::linkAndWork() const {
+    std::vector<std::string> names;
+
+    for (const auto &option : std::initializer_list<std::shared_ptr<popl::Option>> {
+           m_mode, m_slaves, m_references, m_count, m_type, m_bigEndian, m_reportId, m_pdu,
+           m_writeMultiple, m_once, m_polls, m_pollRate, m_timeout, m_hex, m_maxSlave,
+           m_broadcastReply, m_port, m_baudrate, m_databits, m_stopbits, m_parity, m_rtsAfter,
+           m_rtsSending}) {
+      if (option->is_set()) {
+        names.push_back (std::string ("-") + option->short_name());
+      }
+    }
+    return names;
   }
 
   Settings MasterOptions::settings (const std::vector<std::string> &arguments) const {
@@ -195,7 +193,7 @@ namespace mbpoll {
 
   void MasterOptions::setLink (Settings &s) const {
     if (m_mode->is_set()) {
-      s.mode = choice ("mode", last (m_mode), {"rtu", "tcp"}) == 0 ? Mode::Rtu : Mode::Tcp;
+      s.mode = parseChoice ("mode", last (m_mode), {"rtu", "tcp"}) == 0 ? Mode::Rtu : Mode::Tcp;
     }
     else {
       s.mode = isSerialPort (s.device) ? Mode::Rtu : Mode::Tcp;
@@ -204,13 +202,13 @@ namespace mbpoll {
 
     // Checked even for tcp, as in mbpoll 1
     s.baudrate = integer ("rtu baudrate", last (m_baudrate), 1200, 921600);
-    if (choice ("rtu data bits", last (m_databits), {"8", "7"}) != 0) {
+    if (parseChoice ("rtu data bits", last (m_databits), {"8", "7"}) != 0) {
       throw SyntaxError ("7 data bits are only for Modbus ASCII, which is not supported");
     }
-    s.parity = "NEO"[choice ("rtu parity", last (m_parity), {"none", "even", "odd"})];
+    s.parity = "NEO"[parseChoice ("rtu parity", last (m_parity), {"none", "even", "odd"})];
     s.stopbits = s.parity == 'N' ? 2 : 1;
     if (m_stopbits->is_set()) {
-      s.stopbits = 1 + choice ("rtu stop bits", last (m_stopbits), {"1", "2"});
+      s.stopbits = 1 + parseChoice ("rtu stop bits", last (m_stopbits), {"1", "2"});
     }
     setRts (s);
   }

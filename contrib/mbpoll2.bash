@@ -10,6 +10,7 @@ _mbpoll2()
     -d|--databits) words='8' ;;
     -s|--stopbits) words='1 2' ;;
     -P|--parity) words='none even odd' ;;
+    --log-level) words='error warning info debug' ;;
     -t|--type)
       words='0 1'
       for type in 3 4; do
@@ -28,11 +29,12 @@ _mbpoll2()
       return ;;
     *)
       [[ $cur == -* ]] || return
-      words='-m -a -r -c -t -B -u -0 -W -1 -N -l -o -q -x -Q -X -p -b -d -s -P -R -F -v -h -V -w
+      words='-m -a -r -c -t -B -u -0 -W -1 -N -l -o -q -x -Q -X -p -b -d -s -P -R -F -v -S -G -f
+        -h -V -w
         --mode --slave --reference --count --type --big-endian --report-id --pdu --write-multiple
         --once --polls --poll-rate --timeout --quiet --hex-reference --max-slave --broadcast-reply
         --port --baudrate --databits --stopbits --parity --rts-after --rts-sending --verbose
-        --help --version --warranty'
+        --server --router --foreground --log-file --log-level --help --version --warranty'
       ;;
   esac
   COMPREPLY=( $(compgen -W "$words" -- "$cur") )

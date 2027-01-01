@@ -20,6 +20,13 @@ namespace mbpoll {
       // the values to write. Throws a SyntaxError.
       Settings settings (const std::vector<std::string> &arguments) const;
 
+      // Shared with the servers and the routers
+      bool isQuiet() const { return m_quiet->is_set(); }
+      bool isVerbose() const { return m_verbose->is_set(); }
+
+      // The other ones, among those of the command line: -a, -b... They are only for a master.
+      std::vector<std::string> linkAndWork() const;
+
       // Without -m: COMn, /dev/... and existing files are serial ports, the rest is a host
       static bool isSerialPort (const std::string &device);
 

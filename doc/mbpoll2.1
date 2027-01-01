@@ -1,14 +1,24 @@
 .\" mbpoll2 - Modbus master, server and router
 .\" Copyright (c) 2015-2026 Pascal JEAN and the contributors of mbpoll
 .\" SPDX-License-Identifier: GPL-3.0-or-later
-.TH MBPOLL2 1 "December 2026" "mbpoll2" "User Commands"
+.TH MBPOLL2 1 "January 2027" "mbpoll2" "User Commands"
 .SH NAME
-mbpoll2 \- reads and writes the registers of Modbus slaves
+mbpoll2 \- Modbus master, server and router
 .SH SYNOPSIS
 .B mbpoll2
 .RI [ options ]
 .IR device | host
 .RI [ values... ]
+.br
+.B mbpoll2
+.BR \-S | \-G
+.I file.json
+.RI [ name ]
+.B \-f
+.RB [ \-\-log\-file
+.IR file ]
+.RB [ \-\-log\-level
+.IR level ]
 .SH DESCRIPTION
 .B mbpoll2
 is a Modbus master for the command line. It reads and writes the registers and the bits of
@@ -20,6 +30,11 @@ with the same options. Both can be installed.
 .PP
 The standard output only contains the values read. The settings, the messages and the errors
 go to the standard error.
+.PP
+With
+.BR \-S " or " \-G ,
+it is a Modbus server or a Modbus router, see
+.BR "SERVERS AND ROUTERS" .
 .SH ARGUMENTS
 .TP
 .I device
@@ -170,6 +185,76 @@ There is no space before the number.
 RS-485 driver: RTS is on when sending. Its level is low when sending, for a driver with an
 inverter. The number is the same as for
 .BR \-R .
+.SS Server and router
+.TP
+.BR \-S ", " \-\-server " \fIfile.json\fR [\fIname\fR]"
+Run the Modbus server described by this file. The name is that of the server in the file; it is
+only needed if the file describes several objects.
+.TP
+.BR \-G ", " \-\-router " \fIfile.json\fR [\fIname\fR]"
+Run the Modbus router described by this file.
+.TP
+.BR \-f ", " \-\-foreground
+Stay in the foreground, until Ctrl-C. This option is mandatory for now: the background mode is not
+available yet.
+.TP
+.BR \-\-log\-file " \fIfile\fR"
+Add the log at the end of this file, whose size is not limited. By default, the log goes to the
+standard error.
+.TP
+.BR \-\-log\-level " " error | warning | info | debug
+Messages to write (default: info). With
+.BR debug ,
+the exchanged frames are written.
+.BR \-q " is the same as " warning ", " \-v " as " debug .
+.SH SERVERS AND ROUTERS
+A server has its own registers, and answers the masters. A router forwards their requests to other
+slaves, for example from the network to a serial line. The JSON file gives everything: the link,
+the slaves and their registers. The other options of mbpoll2, which are for a master, are refused.
+.PP
+.RS
+.nf
+{
+  "mode": "tcp",
+  "connection": "*",
+  "settings": "1502",
+  "slaves": [
+    {
+      "id": 10,
+      "blocks": [
+        { "table": "holding\-register", "quantity": 8, "values": [1, 2, 3] }
+      ]
+    }
+  ]
+}
+.fi
+.RE
+.PP
+All the keys are described in
+.UR https://github.com/epsilonrt/libmodbuspp/blob/master/doc/modbuspp_json.md
+.UE .
+An unknown key gives a warning in the log. The key
+.B debug
+has no effect: use
+.BR "\-\-log\-level debug" .
+.PP
+For a RS-485 driver whose direction is given by RTS, or by a GPIO line, the keys
+.BR rts " and " rts\-gpio
+replace the options
+.BR \-R " and " \-F .
+This is the same as
+.BR \-R7 :
+.PP
+.RS
+.nf
+"rtu": { "rts": "down", "rts\-gpio": "7" }
+.fi
+.RE
+.PP
+The server stops with Ctrl-C, or when the system asks for it (SIGTERM on Linux and macOS). If a
+serial port is lost, for example an adapter that is unplugged, mbpoll2 stops with an error; with
+.BR "\(dqrecovery\-link\(dq: true" ,
+it opens the port again when it is back.
 .SH GPIO LINES
 On Linux, the direction of a RS-485 driver may be given by a GPIO line. Its number is that of the
 kernel, on all boards: the chip N is the file
@@ -260,10 +345,11 @@ Linux 5.10 or later is needed.
 .SH EXIT STATUS
 .TP
 .B 0
-All the requests succeeded.
+All the requests succeeded, or the server was stopped by the user.
 .TP
 .B 1
-A request failed, the connection failed, or the command line is wrong.
+A request failed, the connection failed, or the command line is wrong. For a server or a router:
+the file is wrong, or its port cannot be opened or is lost.
 .SH EXAMPLES
 Read 10 holding registers from the reference 1 of the slave 33, every second:
 .PP
@@ -287,6 +373,12 @@ Read a register once, with a RS-485 driver whose direction is given by the line 
 .PP
 .RS
 mbpoll2 \-1 \-R7 /dev/ttyAMA2
+.RE
+.PP
+Run the router of a file, with its log in another one:
+.PP
+.RS
+mbpoll2 \-G router.json \-f \-\-log\-file router.log
 .RE
 .SH BUGS
 https://github.com/epsilonrt/mbpoll/issues

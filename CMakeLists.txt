@@ -66,7 +66,7 @@ set_property(TARGET ${_modbuspp} APPEND PROPERTY INTERFACE_SYSTEM_INCLUDE_DIRECT
 # ---- Programs ----------------------------------------------------------------
 if(WIN32)
   # Otherwise the headers of Windows define min and max as macros
-  add_compile_definitions(NOMINMAX WIN32_LEAN_AND_MEAN)
+  add_compile_definitions(NOMINMAX WIN32_LEAN_AND_MEAN _CRT_SECURE_NO_WARNINGS)
 endif()
 add_subdirectory(src)
 
