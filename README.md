@@ -2,7 +2,7 @@
 
 Copyright © 2015-2026 Pascal JEAN, All rights reserved.
 
-> **Version 2 is under development.** The alphas are for testing, not for production: `mbpoll2` only works as a master for now. For the stable version, see [mbpoll 1](https://github.com/epsilonrt/mbpoll/tree/master).
+> **Version 2 is under development.** The alphas are for testing, not for production. For the stable version, see [mbpoll 1](https://github.com/epsilonrt/mbpoll/tree/master).
 
 ---
 
@@ -12,15 +12,15 @@ Copyright © 2015-2026 Pascal JEAN, All rights reserved.
   <img src="doc/modbus.png" alt="Modbus Logo" align="right" valign="top">
 </a>
 
-mbpoll 2 is a command line utility to communicate with Modbus devices (RTU or TCP), on Linux, macOS and Windows. It keeps the command line of mbpoll 1, and is built on [libmodbuspp](https://github.com/epsilonrt/libmodbuspp).
+mbpoll 2 is a command line utility to communicate with Modbus devices (RTU or TCP), on Linux, macOS and Windows. It works as a master, with the command line of mbpoll 1, and as a server or a router described by a JSON file. It is built on [libmodbuspp](https://github.com/epsilonrt/libmodbuspp).
 
 | Feature | State |
 |---|---|
 | Read and write as a master, with the options of mbpoll 1 | done |
 | 64-bit values: `int64`, `uint64`, `double` | done |
 | Number of polls: `-N` | done |
-| Modbus servers and routers described by JSON files | on the `v2-dev` branch |
-| `mbpollctl`, to control them while they run | on the `v2-dev` branch |
+| Modbus servers and routers described by JSON files, in the background or not | done |
+| `mbpollctl`, to control them while they run | done |
 | Output in JSON or CSV, RTU over TCP, any function code | planned |
 
 The [roadmap](ROADMAP.md) gives the content, the dates and the differences from mbpoll 1. The first stable release is planned for 1 July 2027. It will install next to mbpoll 1, under the name `mbpoll2`.
@@ -61,7 +61,7 @@ This command builds mbpoll2, runs its tests and writes a report to paste in a [t
 cmake -P tests/try-mbpoll2.cmake
 ```
 
-It can also read a real device, with the options of mbpoll2. It never writes in it:
+The tests include servers and routers on TCP, controlled by `mbpollctl`. It can also read a real device, with the options of mbpoll2. It never writes in it:
 
 ```sh
 cmake "-DREAD=-a 10 -b 38400 -r 1 -c 4 /dev/ttyUSB0" -P tests/try-mbpoll2.cmake
@@ -94,6 +94,41 @@ mbpoll2 -t 4:int16 -r 1 192.168.1.10 -- -5 12
 ```
 
 By default, the slave address is 1, the serial port is at 19200 bauds with an even parity, and the first register of a 32-bit or 64-bit value has its least significant bits (`-B` for the opposite). `mbpoll2 -h` displays all the options, described in the [manual page](doc/mbpoll2.1).
+
+## Servers and routers
+
+This file, `server.json`, describes a server with the slave 10 and its 4 holding registers:
+
+```json
+{
+  "mode": "rtu",
+  "connection": "/dev/ttyUSB0",
+  "settings": "38400E1",
+  "slaves": [
+    {
+      "id": 10,
+      "blocks": [
+        { "table": "holding-register", "quantity": 4, "values": [ 101, 102, 103, 104 ] }
+      ]
+    }
+  ]
+}
+```
+
+For Modbus TCP, use `"mode": "tcp"`, `"connection": "*"` and `"settings": "1502"`, the port. The [format of the file](https://github.com/epsilonrt/libmodbuspp/blob/master/doc/modbuspp_json.md) is that of libmodbuspp; it also describes the routers, started with `-G` instead of `-S`.
+
+The server starts in the background and displays its number, which is given to `mbpollctl`:
+
+```sh
+mbpoll2 -S server.json
+mbpollctl list
+mbpollctl read 1 -a 10 -r 1 -c 4
+mbpollctl write 1 -a 10 -r 2 123
+mbpollctl log 1
+mbpollctl stop 1
+```
+
+With `-f`, it stays in the foreground and its log goes to the standard error. An example of [systemd unit](contrib/mbpoll2@.service) is provided. All the commands are in the manual page of [mbpollctl](doc/mbpollctl.1).
 
 ## Coming from mbpoll 1
 

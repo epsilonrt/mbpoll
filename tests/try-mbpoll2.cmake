@@ -3,7 +3,8 @@
 #
 #   cmake -P tests/try-mbpoll2.cmake
 #
-# No Modbus device is needed. With -DREAD, it also reads one, with the options of mbpoll2:
+# No Modbus device is needed: the tests start servers and routers on TCP, and control them with
+# mbpollctl. With -DREAD, it also reads one, with the options of mbpoll2:
 #
 #   cmake "-DREAD=-a 10 -b 38400 -r 1 -c 4 /dev/ttyUSB0" -P tests/try-mbpoll2.cmake
 #
