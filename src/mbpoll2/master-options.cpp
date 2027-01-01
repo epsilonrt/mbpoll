@@ -5,34 +5,17 @@
 #include "core/syntax-error.h"
 
 #include <climits>
-#include <initializer_list>
 #include <sys/stat.h>
 
 namespace mbpoll {
 
   namespace {
 
-    constexpr int MaxReference = 65536;
-    constexpr int MaxRegisters = 125; // in a request
     constexpr int MinPollRate = 100;
     constexpr double MinTimeout = 0.01, MaxTimeout = 10;
 
-    // The last one if the option is repeated, as in mbpoll 1
-    template <class Option>
-    std::string last (const Option &option) {
-      return option->value (option->count() - 1);
-    }
-
     int integer (const std::string &name, const std::string &text, int min, int max) {
       return static_cast<int> (parseInteger (name, text, min, max));
-    }
-
-    void checkRange (const std::string &name, const std::vector<int> &list, int min, int max) {
-      for (const int i : list) {
-        if (i < min || i > max) {
-          throw SyntaxError (name + " out of range (" + std::to_string (i) + ")");
-        }
-      }
     }
   }
 
@@ -46,28 +29,11 @@ namespace mbpoll {
 
     m_mode = text ("m", "mode", "rtu or tcp. By default, rtu for COMn, /dev/... and existing\n"
                    "files, tcp for the rest");
-    m_slaves = text ("a", "slave", "slave address, 1-247 for rtu, 0-247 and 255 for tcp.\n"
-                     "For reading, a list: 32,33,36:40. 248 to 255 need -Q,\n"
-                     "as 0 for rtu: it writes to all the slaves, without any\n"
-                     "response (broadcast)", "1");
-    m_references = text ("r", "reference", "start reference; for reading, a list: 1,5,10:20.\n"
-                         "The first one is 1: -r 10 is the address 9 of the Modbus\n"
-                         "protocol. If the manual of your device starts at 0, add -0", "1");
-    m_count = text ("c", "count", "number of values to read, 1-125, 62 at most for 32-bit\n"
-                    "values and 31 for 64-bit values", "1");
-    m_type = text ("t", "type", "type of data:\n"
-                   "0  discrete output (coil)\n"
-                   "1  discrete input\n"
-                   "3  input register, 16 bits\n"
-                   "4  output (holding) register, 16 bits\n"
-                   "with the display of the registers, e.g. 4:float\n"
-                   ":int16 :hex :string           16 bits\n"
-                   ":int :float                   32 bits\n"
-                   ":int64 :uint64 :double        64 bits", "4");
-    m_bigEndian = flag ("B", "big-endian", "32 and 64-bit values: the first register has the most\n"
-                        "significant bits");
+    m_values.addTo (parser, "slave address, 1-247 for rtu, 0-247 and 255 for tcp.\n"
+                    "For reading, a list: 32,33,36:40. 248 to 255 need -Q,\n"
+                    "as 0 for rtu: it writes to all the slaves, without any\n"
+                    "response (broadcast)");
     m_reportId = flag ("u", "report-id", "read the description of the slave (rtu only)");
-    m_pdu = flag ("0", "pdu", "the first reference is 0 (PDU addressing) instead of 1");
     m_writeMultiple = flag ("W", "write-multiple",
                             "write a single register with the function 16, not 6");
     m_once = flag ("1", "once", "poll only once");
@@ -116,12 +82,13 @@ namespace mbpoll {
 
   std::vector<std::string> MasterOptions::linkAndWork() const {
     std::vector<std::string> names;
-
-    for (const auto &option : std::initializer_list<std::shared_ptr<popl::Option>> {
-           m_mode, m_slaves, m_references, m_count, m_type, m_bigEndian, m_reportId, m_pdu,
-           m_writeMultiple, m_once, m_polls, m_pollRate, m_timeout, m_hex, m_maxSlave,
-           m_broadcastReply, m_port, m_baudrate, m_databits, m_stopbits, m_parity, m_rtsAfter,
-           m_rtsSending}) {
+    std::vector<std::shared_ptr<popl::Option>> options = m_values.all();
+    options.insert (options.begin(), m_mode);
+    options.insert (options.end(), {
+      m_reportId, m_writeMultiple, m_once, m_polls, m_pollRate, m_timeout, m_hex, m_maxSlave,
+      m_broadcastReply, m_port, m_baudrate, m_databits, m_stopbits, m_parity, m_rtsAfter,
+      m_rtsSending});
+    for (const auto &option : options) {
       if (option->is_set()) {
         names.push_back (std::string ("-") + option->short_name());
       }
@@ -131,27 +98,22 @@ namespace mbpoll {
 
   Settings MasterOptions::settings (const std::vector<std::string> &arguments) const {
     Settings s;
+    std::vector<std::string> data;
 
-    setType (s);
-    if (m_slaves->is_set()) {
-      s.slaves = parseNumberList ("slave address", last (m_slaves));
+    // With -u, they are ignored as in mbpoll 1
+    if (arguments.size() > 1 && !m_reportId->is_set()) {
+      data.assign (arguments.begin() + 1, arguments.end());
     }
-    if (m_references->is_set()) {
-      s.references = parseNumberList ("start reference", last (m_references));
-    }
-    if (m_count->is_set()) {
-      s.count = integer ("number of values", last (m_count), 1, MaxRegisters);
-    }
-    s.pduAddressing = m_pdu->is_set();
+    static_cast<Values &> (s) = m_values.values (data);
     s.reportSlaveId = m_reportId->is_set();
     s.writeMultiple = m_writeMultiple->is_set();
-    s.pollRate = integer ("poll rate", last (m_pollRate), MinPollRate, INT_MAX);
-    s.timeout = parseReal ("timeout", last (m_timeout), MinTimeout, MaxTimeout);
+    s.pollRate = integer ("poll rate", lastValue (m_pollRate), MinPollRate, INT_MAX);
+    s.timeout = parseReal ("timeout", lastValue (m_timeout), MinTimeout, MaxTimeout);
     if (m_once->is_set() && m_polls->is_set()) {
       throw SyntaxError ("-1 and -N cannot be used together");
     }
     if (m_polls->is_set()) {
-      s.polls = integer ("number of polls", last (m_polls), 1, INT_MAX);
+      s.polls = integer ("number of polls", lastValue (m_polls), 1, INT_MAX);
     }
     else if (m_once->is_set()) {
       s.polls = 1;
@@ -170,45 +132,32 @@ namespace mbpoll {
     if (s.reportSlaveId && s.mode != Mode::Rtu) {
       throw SyntaxError ("-u is available only in RTU mode");
     }
-    if (!s.reportSlaveId) {
-      setValues (s, {arguments.begin() + 1, arguments.end()});
+    if (s.isWriting()) {
+      checkWriting (s);
     }
-    checkLists (s);
+    checkSlaves (s);
     return s;
-  }
-
-  void MasterOptions::setType (Settings &s) const {
-    const std::string text = last (m_type);
-    const size_t colon = text.find (':');
-    const int table = integer ("function", text.substr (0, colon), INT_MIN, INT_MAX);
-
-    if (table != 0 && table != 1 && table != 3 && table != 4) {
-      throw SyntaxError ("Illegal function: " + std::to_string (table));
-    }
-    s.table = static_cast<Table> (table);
-    s.type = DataType (colon == std::string::npos ? DataType::Format::Decimal
-                       : DataType::parseFormat (text.substr (colon + 1)),
-                       m_bigEndian->is_set() ? Modbus::EndianBigBig : Modbus::EndianBigLittle);
   }
 
   void MasterOptions::setLink (Settings &s) const {
     if (m_mode->is_set()) {
-      s.mode = parseChoice ("mode", last (m_mode), {"rtu", "tcp"}) == 0 ? Mode::Rtu : Mode::Tcp;
+      s.mode = parseChoice ("mode", lastValue (m_mode), {"rtu", "tcp"}) == 0 ? Mode::Rtu
+               : Mode::Tcp;
     }
     else {
       s.mode = isSerialPort (s.device) ? Mode::Rtu : Mode::Tcp;
     }
-    s.service = last (m_port);
+    s.service = lastValue (m_port);
 
     // Checked even for tcp, as in mbpoll 1
-    s.baudrate = integer ("rtu baudrate", last (m_baudrate), 1200, 921600);
-    if (parseChoice ("rtu data bits", last (m_databits), {"8", "7"}) != 0) {
+    s.baudrate = integer ("rtu baudrate", lastValue (m_baudrate), 1200, 921600);
+    if (parseChoice ("rtu data bits", lastValue (m_databits), {"8", "7"}) != 0) {
       throw SyntaxError ("7 data bits are only for Modbus ASCII, which is not supported");
     }
-    s.parity = "NEO"[parseChoice ("rtu parity", last (m_parity), {"none", "even", "odd"})];
+    s.parity = "NEO"[parseChoice ("rtu parity", lastValue (m_parity), {"none", "even", "odd"})];
     s.stopbits = s.parity == 'N' ? 2 : 1;
     if (m_stopbits->is_set()) {
-      s.stopbits = 1 + parseChoice ("rtu stop bits", last (m_stopbits), {"1", "2"});
+      s.stopbits = 1 + parseChoice ("rtu stop bits", lastValue (m_stopbits), {"1", "2"});
     }
     setRts (s);
   }
@@ -223,7 +172,7 @@ namespace mbpoll {
     s.rts = m_rtsAfter->is_set() ? Rts::AfterSending : Rts::Sending;
 
     // LINE or CHIP:LINE, in decimal: gpioinfo aligns the numbers
-    const std::string text = last (m_rtsAfter->is_set() ? m_rtsAfter : m_rtsSending);
+    const std::string text = lastValue (m_rtsAfter->is_set() ? m_rtsAfter : m_rtsSending);
     if (!text.empty()) {
       const size_t colon = text.find (':');
       const auto number = [] (const char *name, const std::string &digits) {
@@ -235,44 +184,16 @@ namespace mbpoll {
     }
   }
 
-  void MasterOptions::setValues (Settings &s, const std::vector<std::string> &arguments) const {
-    if (arguments.empty()) {
-      checkCount (s);
-      return;
-    }
-    if (m_count->is_set()) {
-      throw SyntaxError ("-c parameter must not be specified for writing");
-    }
+  void MasterOptions::checkWriting (const Settings &s) const {
     if (m_polls->is_set()) {
       throw SyntaxError ("-N parameter must not be specified for writing");
     }
     if (s.table == Table::DiscreteInput || s.table == Table::InputRegister) {
       throw SyntaxError ("Unable to write read-only element");
     }
-    for (const std::string &text : arguments) {
-      if (s.table == Table::Coil) {
-        s.bits.push_back (parseInteger ("data", text, 0, 1, 10) != 0);
-      }
-      else {
-        s.type.append (s.registers, text);
-      }
-    }
-    s.count = static_cast<int> (arguments.size());
   }
 
-  void MasterOptions::checkCount (const Settings &s) const {
-    if (s.count > 1 && s.references.size() > 1) {
-      throw SyntaxError ("-c parameter must not be specified with a list of references");
-    }
-    const int max = MaxRegisters / s.valueSize();
-    if (s.count > max) {
-      throw SyntaxError ("number of values out of range (" + std::to_string (s.count) + "), " +
-                         std::to_string (max) + " at most for " +
-                         std::to_string (16 * s.valueSize()) + "-bit values");
-    }
-  }
-
-  void MasterOptions::checkLists (const Settings &s) const {
+  void MasterOptions::checkSlaves (const Settings &s) const {
     // In TCP, 0 and 255 often are the device itself
     checkRange ("slave address", s.slaves, s.mode == Mode::Rtu && !s.maxSlaveQuirk ? 1 : 0, 255);
     if (!s.maxSlaveQuirk) {
@@ -282,14 +203,8 @@ namespace mbpoll {
         }
       }
     }
-    const int first = s.pduAddressing ? 0 : 1;
-    checkRange ("start reference", s.references, first, MaxReference - 1 + first);
-
-    if (s.slaves.size() > 1 && (s.isWriting() || s.reportSlaveId)) {
+    if (s.slaves.size() > 1 && s.reportSlaveId) {
       throw SyntaxError ("You can give a slave address list only for reading");
-    }
-    if (s.references.size() > 1 && s.isWriting()) {
-      throw SyntaxError ("You can give a start ref list only for reading");
     }
   }
 }

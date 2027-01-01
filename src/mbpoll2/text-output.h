@@ -35,13 +35,8 @@ namespace mbpoll {
       void end (const Statistics &statistics, bool interrupted);
 
     private:
-      std::string reference (int reference) const;
-
       const Settings &m_settings;
       std::ostream &m_out;
       std::ostream &m_err;
   };
-
-  // Name of a table in the messages, e.g. "output (holding) register"
-  std::string tableName (Table table);
 }

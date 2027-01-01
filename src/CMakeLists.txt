@@ -1,6 +1,7 @@
 # Used by both programs, and by the tests
 configure_file(core/version.h.in core/version.h @ONLY)
-add_library(mbpoll-core STATIC core/data-type.cpp core/number.cpp core/program.cpp)
+add_library(mbpoll-core STATIC core/data-type.cpp core/number.cpp core/program.cpp
+  core/value-options.cpp core/values.cpp)
 target_include_directories(mbpoll-core PUBLIC
   "${CMAKE_CURRENT_SOURCE_DIR}" "${CMAKE_CURRENT_BINARY_DIR}")
 target_link_libraries(mbpoll-core PUBLIC popl::popl ${MBPOLL_MODBUSPP})

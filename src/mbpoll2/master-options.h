@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #pragma once
 
+#include "core/value-options.h"
 #include "mbpoll2/settings.h"
 
 #include <memory>
@@ -37,16 +38,15 @@ namespace mbpoll {
 
       void setLink (Settings &s) const;
       void setRts (Settings &s) const;
-      void setType (Settings &s) const;
-      void setValues (Settings &s, const std::vector<std::string> &arguments) const;
-      void checkLists (const Settings &s) const;
-      void checkCount (const Settings &s) const;
+      void checkWriting (const Settings &s) const;
+      void checkSlaves (const Settings &s) const;
 
-      Text m_mode, m_slaves, m_references, m_count, m_type;
+      ValueOptions m_values;
+      Text m_mode;
       Text m_pollRate, m_polls, m_timeout;
       Text m_port, m_baudrate, m_databits, m_stopbits, m_parity;
       OptionalText m_rtsAfter, m_rtsSending;
-      Switch m_reportId, m_pdu, m_writeMultiple, m_bigEndian, m_once, m_quiet, m_hex;
+      Switch m_reportId, m_writeMultiple, m_once, m_quiet, m_hex;
       Switch m_maxSlave, m_broadcastReply, m_verbose;
   };
 }

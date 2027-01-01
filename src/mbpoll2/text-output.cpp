@@ -19,20 +19,6 @@ namespace mbpoll {
     }
   }
 
-  std::string tableName (Table table) {
-    switch (table) {
-      case Table::Coil:
-        return "discrete output (coil)";
-      case Table::DiscreteInput:
-        return "discrete input";
-      case Table::InputRegister:
-        return "input register";
-      case Table::HoldingRegister:
-        return "output (holding) register";
-    }
-    return "unknown";
-  }
-
   TextOutput::TextOutput (const Settings &settings, std::ostream &out, std::ostream &err)
     : m_settings (settings), m_out (out), m_err (err) {}
 
@@ -98,25 +84,12 @@ namespace mbpoll {
        << (m_settings.polls == 1 ? "" : " (Ctrl-C to stop)") << std::endl;
   }
 
-  std::string TextOutput::reference (int reference) const {
-    return m_settings.hexReferences ? print ("[0x%04X]: \t", static_cast<unsigned> (reference))
-           : print ("[%d]: \t", reference);
-  }
-
   void TextOutput::registers (int first, const uint16_t *values) {
-    const int size = m_settings.type.size();
-
-    for (int i = 0; i < m_settings.count * size; i += size) {
-      m_out << reference (first + i) << m_settings.type.toText (values + i) << '\n';
-    }
-    m_out.flush();
+    printRegisters (m_out, m_settings, first, values, m_settings.hexReferences);
   }
 
   void TextOutput::bits (int first, const bool *values) {
-    for (int i = 0; i < m_settings.count; i++) {
-      m_out << reference (first + i) << (values[i] ? '1' : '0') << '\n';
-    }
-    m_out.flush();
+    printBits (m_out, m_settings, first, values, m_settings.hexReferences);
   }
 
   void TextOutput::written() {
