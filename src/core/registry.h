@@ -45,6 +45,9 @@ namespace mbpoll {
       std::string socketPath (int number) const { return path (number, "sock"); }
       std::string logPath (int number) const { return path (number, "log"); }
 
+      // Previous part of a log whose size is limited
+      static std::string oldLog (const std::string &log) { return log + ".1"; }
+
     private:
       std::string path (int number, const std::string &extension) const;
 

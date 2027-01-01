@@ -90,6 +90,11 @@ if(NOT WIN32)
   endforeach()
 endif()
 
+if(CMAKE_SYSTEM_NAME STREQUAL "Linux")
+  # An example, to be copied in /etc/systemd/system
+  install(FILES contrib/mbpoll2@.service DESTINATION "${CMAKE_INSTALL_DOCDIR}/examples")
+endif()
+
 # The licenses of the libraries included in the programs must come with them
 install(FILES COPYING DESTINATION "${CMAKE_INSTALL_DOCDIR}")
 install(FILES 3rdparty/popl/LICENSE DESTINATION "${CMAKE_INSTALL_DOCDIR}" RENAME COPYING.popl)

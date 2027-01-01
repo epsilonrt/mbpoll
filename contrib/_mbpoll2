@@ -45,7 +45,7 @@ _arguments -s \
   '(-v --verbose)'{-v,--verbose}'[display the exchanged frames]' \
   '(-S --server -G --router)'{-S+,--server=}'[run the server of this JSON file]:JSON file:_files -g "*.json"' \
   '(-S --server -G --router)'{-G+,--router=}'[run the router of this JSON file]:JSON file:_files -g "*.json"' \
-  '(-f --foreground)'{-f,--foreground}'[server, router: stay in the foreground]' \
+  '(-f --foreground)'{-f,--foreground}'[server, router: stay in the foreground instead of the background]' \
   '--log-file=[server, router: add the log to this file]:log file:_files' \
   '--log-level=[server, router: messages of the log (info)]:level:(error warning info debug)' \
   '(- *)'{-h,--help}'[print the help]' \

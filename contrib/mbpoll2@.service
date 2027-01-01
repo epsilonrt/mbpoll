@@ -1,0 +1,37 @@
+# systemd unit for a Modbus server or router described by /etc/mbpoll2/NAME.json
+#
+#   sudo cp mbpoll2@.service /etc/systemd/system/
+#   sudo systemctl enable --now mbpoll2@NAME
+#   journalctl -u mbpoll2@NAME
+#   sudo MBPOLL_STATE_DIR=/run/mbpoll2-NAME mbpollctl status 1
+#
+# For a router, or to change anything else: sudo systemctl edit mbpoll2@NAME, then for example
+#   [Service]
+#   Environment=MODE=-G
+[Unit]
+Description=Modbus server or router %i (mbpoll2)
+Documentation=man:mbpoll2(1) man:mbpollctl(1)
+Wants=network-online.target
+After=network-online.target
+
+[Service]
+Environment=MODE=-S
+Environment=MBPOLL_STATE_DIR=%t/mbpoll2-%i
+ExecStart=/usr/bin/mbpoll2 $MODE /etc/mbpoll2/%i.json -f
+Restart=on-failure
+RestartSec=5
+
+# A user without any right, except for the serial ports and the port 502.
+# For a GPIO line, add the group of /dev/gpiochip*: SupplementaryGroups=gpio
+DynamicUser=yes
+SupplementaryGroups=dialout
+AmbientCapabilities=CAP_NET_BIND_SERVICE
+CapabilityBoundingSet=CAP_NET_BIND_SERVICE
+RuntimeDirectory=mbpoll2-%i
+RuntimeDirectoryMode=0700
+ProtectSystem=strict
+ProtectHome=yes
+NoNewPrivileges=yes
+
+[Install]
+WantedBy=multi-user.target

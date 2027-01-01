@@ -4,13 +4,16 @@
 #include "check.h"
 #include "core/files.h"
 #include "core/registry.h"
+#include "mbpoll2/control-server.h"
 #include "mbpollctl/mbpollctl.h"
 #include "running.h"
 
+#include <atomic>
 #include <chrono>
 #include <cstdio>
 #include <fstream>
 #include <modbuspp.h>
+#include <thread>
 
 using namespace Modbus;
 
@@ -233,6 +236,40 @@ namespace {
     CHECK (r.code == 0 && contains (r.err, "warning: mbpollctl cannot be used: Socket "));
     std::remove ((socket + "/file").c_str());
   }
+
+  // The socket is closed, but the program has not ended: the disk is busy, for example
+  void slowEnd() {
+    const mbpoll::Registry registry;
+    std::atomic<bool> isReady (false), isAsked (false);
+    std::thread server ([&] {
+      const mbpoll::Registry::Number number = registry.take();
+      {
+        mbpoll::ControlServer control (registry.socketPath (1), [&] (const nlohmann::json &) {
+          isAsked = true;
+          return nlohmann::json::object();
+        });
+        isReady = true;
+        for (int i = 0; i < 1000 && !isAsked; i++) {
+          control.poll();
+          std::this_thread::sleep_for (std::chrono::milliseconds (10));
+        }
+        control.poll();
+      }
+      std::this_thread::sleep_for (std::chrono::seconds (6));
+    });
+    while (!isReady) {
+      std::this_thread::sleep_for (std::chrono::milliseconds (5));
+    }
+    std::thread other ([&] {
+      std::this_thread::sleep_for (std::chrono::seconds (2));
+      const Result list = ctl ({"list"});
+      CHECK (contains (list.err, "it may be starting or stopping"));
+    });
+    const Result stop = ctl ({"stop", "1"});
+    other.join();
+    server.join();
+    CHECK (stop.code == 0 && stop.err.empty());
+  }
 }
 
 int main() {
@@ -240,6 +277,7 @@ int main() {
   values();
   services();
   configuration();
+  slowEnd();
   withoutControl();
   for (const std::string &file : {ServerFile, ServerFile + ".bak", RouterFile, Other, LogFile}) {
     std::remove (file.c_str());

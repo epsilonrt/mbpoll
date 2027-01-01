@@ -12,9 +12,8 @@ namespace mbpoll {
 
   using nlohmann::json;
 
-  ServiceControl::ServiceControl (Service &service)
-    : m_service (service), m_number (m_registry.take()),
-      m_server (m_registry.socketPath (m_number.value()),
+  ServiceControl::ServiceControl (Service &service, const Registry &registry, int number)
+    : m_service (service), m_number (number), m_server (registry.socketPath (number),
   [this] (const json & request) { return execute (request); }) {}
 
   json ServiceControl::execute (const json &request) {
@@ -45,7 +44,7 @@ namespace mbpoll {
   json ServiceControl::status() const {
     json answer = m_service.status();
 
-    answer["number"] = number();
+    answer["number"] = m_number;
     answer["pid"] = processId();
     answer["program"] = MBPOLL_VERSION;
     return answer;

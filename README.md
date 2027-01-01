@@ -19,7 +19,7 @@ mbpoll 2 is a command line utility to communicate with Modbus devices (RTU or TC
 | Read and write as a master, with the options of mbpoll 1 | done |
 | 64-bit values: `int64`, `uint64`, `double` | done |
 | Number of polls: `-N` | done |
-| Modbus servers and routers described by JSON files | in the foreground, on the `v2-dev` branch |
+| Modbus servers and routers described by JSON files | on the `v2-dev` branch |
 | `mbpollctl`, to control them while they run | on the `v2-dev` branch |
 | Output in JSON or CSV, RTU over TCP, any function code | planned |
 

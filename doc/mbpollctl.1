@@ -96,10 +96,12 @@ the change is lost when the server restarts.
 Reads the JSON file again, and opens the link again. The number does not change.
 .TP
 .BI stop " number"
-Stops the server, and waits for its end.
+Stops the server, and waits for its end, 60 s at most. The link is closed at once, but the end of
+the program may take several seconds if the disk is busy.
 .TP
 .BI log " number"
-Displays the log of the server, if it is in a file.
+Displays the log of the server, if it is in a file. That of a server that has stopped can still be
+read, until its number is used again.
 .SH OPTIONS
 .SS read, write
 They have the same meaning as with

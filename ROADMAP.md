@@ -57,7 +57,7 @@ mbpoll2 -G router.json      # router
 mbpoll2 -S server.json -f   # stay in the foreground, for systemd for example
 ```
 
-The files use the [JSON format of libmodbuspp](https://github.com/epsilonrt/libmodbuspp/blob/master/doc/modbuspp_json.md). Without `-f`, the command returns once the port is open and displays the number of the instance. `--log-file` and `--log-level` (error, warning, info, debug) set the log. The direction of a RS-485 driver is given by the keys `rts` and `rts-gpio` of the file.
+The files use the [JSON format of libmodbuspp](https://github.com/epsilonrt/libmodbuspp/blob/master/doc/modbuspp_json.md). Without `-f`, the command returns once the port is open and displays the number of the instance; its log is limited to 1 MB, and `mbpollctl log` displays it. An example of [systemd unit](contrib/mbpoll2@.service) is provided. `--log-file` and `--log-level` (error, warning, info, debug) set the log. The direction of a RS-485 driver is given by the keys `rts` and `rts-gpio` of the file.
 
 ### mbpollctl
 

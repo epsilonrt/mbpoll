@@ -41,12 +41,13 @@ A layer only uses those below it. mbpoll-core knows neither program.
 | `Poller` | `src/mbpoll2` | Reads and writes as a master, with the polling loop | done |
 | `TextOutput` | `src/mbpoll2` | Display of the values and of the messages | done |
 | `ServiceOptions` | `src/mbpoll2` | Options of the servers and routers: checks them and gives a `ServiceSettings` | done |
-| `Service` | `src/mbpoll2` | Server or router in service: its loop, its events and its errors | foreground |
+| `Service` | `src/mbpoll2` | Server or router in service: its loop, its events and its errors | done |
 | `Configuration` | `src/mbpoll2` | JSON object in use: changes it and saves it. libmodbuspp checks it. | done |
 | `ControlServer` | `src/mbpoll2` | Receives the requests of mbpollctl, without ever delaying the Modbus clients | done |
 | `ServiceControl` | `src/mbpoll2` | Gives a number to the service, and executes these requests | done |
 | `SlaveAccess` | `src/mbpoll2` | Reads and writes a slave between two requests of the Modbus clients | done |
-| `Log` | `src/mbpoll2` | Log on the standard error or in a file, used by several threads | done |
+| `Daemon` | `src/mbpoll2` | Background process: `fork()` on Linux and macOS, the program started again on Windows. Gives the number, or the reason of the failure, to the first process. | done |
+| `Log` | `src/mbpoll2` | Log on the standard error or in a file, whose size may be limited. Used by several threads | done |
 | `Mbpollctl` | `src/mbpollctl` | Finds the command, which is a `Program` by itself | done |
 | `Command` | `src/mbpollctl` | Base class of the commands for one instance: `ReadCommand`, `StopCommand`... | done |
 | `ControlClient` | `src/mbpollctl` | Sends a request to an instance, and waits for the reply | done |
@@ -58,7 +59,6 @@ Planned, to be adjusted when they are written:
 | Class | Role | Version |
 |---|---|---|
 | `Output` | Interface of `TextOutput`, `JsonOutput` and `CsvOutput` | alpha.3 |
-| `Daemon` | Background process, and the size of its log | alpha.2 |
 
 ## Control of the instances
 
@@ -68,6 +68,6 @@ Planned, to be adjusted when they are written:
 
 Each class has its test in `tests/`, written with `check.h`. The tests need no hardware: a Modbus server runs in the test, or at the other end of a pseudo-terminal. In `test-poller`, `fake-rts-gpio.cpp` replaces the GPIO line of libmodbuspp and records its levels.
 
-`test-mbpollctl` runs servers, routers and commands in the same program, and `test-instances.sh` uses the real programs, one of which is killed. `ctest` gives each test its own `MBPOLL_STATE_DIR`: never use the directory of the user.
+`test-mbpollctl` runs servers, routers and commands in the same program, and `test-instances.sh` uses the real programs, one of which is killed. `test-background.cmake` starts them in the background, on the three systems. `ctest` gives each test its own `MBPOLL_STATE_DIR`: never use the directory of the user.
 
 `tests/compare-with-mbpoll1` runs the same commands with mbpoll 1 and mbpoll2, and compares the values, the errors, what is written in the slave and the exit codes. It is one of the tests with `-DMBPOLL1=/usr/bin/mbpoll` (Linux and macOS). Add a command to it with each option of mbpoll 1 that changes.

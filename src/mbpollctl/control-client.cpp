@@ -15,7 +15,13 @@ namespace mbpoll {
         throw std::runtime_error ("there is no running server or router with the number " +
                                   std::to_string (number) + ", see mbpollctl list");
       }
-      return LocalSocket::connect (registry.socketPath (number));
+      try {
+        return LocalSocket::connect (registry.socketPath (number));
+      }
+      catch (const std::runtime_error &e) { // its number is taken before its socket, and released after it
+        throw std::runtime_error ("number " + std::to_string (number) +
+                                  ": no connection, it may be starting or stopping. " + e.what());
+      }
     }
   }
 

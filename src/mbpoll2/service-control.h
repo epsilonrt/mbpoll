@@ -8,13 +8,11 @@
 
 namespace mbpoll {
 
-  // Gives a number to the service, and executes the commands of mbpollctl on it
+  // Executes the commands of mbpollctl on the service
   class ServiceControl {
     public:
       // Throws a std::runtime_error
-      explicit ServiceControl (Service &service);
-
-      int number() const { return m_number.value(); }
+      ServiceControl (Service &service, const Registry &registry, int number);
 
       // To be called between two requests of the Modbus clients
       void poll() { m_server.poll(); }
@@ -27,8 +25,7 @@ namespace mbpoll {
       nlohmann::json config (const nlohmann::json &request);
 
       Service &m_service;
-      const Registry m_registry;
-      const Registry::Number m_number;
+      const int m_number;
       ControlServer m_server;
   };
 }

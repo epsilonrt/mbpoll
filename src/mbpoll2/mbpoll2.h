@@ -24,6 +24,7 @@ namespace mbpoll {
     private:
       int poll (const std::vector<std::string> &arguments);
       int serve (const std::vector<std::string> &arguments);
+      int serve (ServiceSettings settings, const std::function<void (int number)> &onReady);
 
       const std::function<bool()> m_stopped;
       MasterOptions m_masterOptions;

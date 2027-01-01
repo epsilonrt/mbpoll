@@ -16,9 +16,10 @@ namespace mbpoll {
   // The server or the router to run, once the command line is checked
   struct ServiceSettings {
     bool isRouter = false;
+    bool isForeground = false;
     std::string file;
     std::string key;     // name of the object in the file, empty if there is only one
-    std::string logFile; // empty: standard error
+    std::string logFile; // empty: standard error, or that of the registry in the background
     LogLevel logLevel = LogLevel::Info;
   };
 

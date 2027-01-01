@@ -19,9 +19,12 @@ namespace mbpoll {
                      "-S file.json name");
     m_router = text ("G", "router", "run the Modbus router described by this JSON file, as -S");
     m_foreground = parser.add<popl::Switch> ("f", "foreground",
-                   "-S, -G: stay in the foreground, until Ctrl-C");
-    m_logFile = text ("", "log-file", "-S, -G: add the log to this file, instead of the\n"
-                      "standard error");
+                   "-S, -G: stay in the foreground, until Ctrl-C. Otherwise,\n"
+                   "the command returns once the port is open, and displays the\n"
+                   "number of the server for mbpollctl");
+    m_logFile = text ("", "log-file", "-S, -G: add the log to this file. Otherwise, it goes to the\n"
+                      "standard error with -f, or to a file of 1 MB at most,\n"
+                      "displayed by mbpollctl log");
     m_logLevel = text ("", "log-level", "-S, -G: error, warning, info (by default) or debug, with\n"
                        "the exchanged frames. -q is the same as warning, -v as debug");
   }
@@ -61,9 +64,7 @@ namespace mbpoll {
     if (arguments.size() > 1) {
       throw SyntaxError ("only one name can follow the JSON file: " + arguments[1]);
     }
-    if (!m_foreground->is_set()) {
-      throw SyntaxError ("the background mode is not available yet, add -f");
-    }
+    s.isForeground = m_foreground->is_set();
     s.file = option->value();
     if (!arguments.empty()) {
       s.key = arguments.front();

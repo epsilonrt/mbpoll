@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "mbpoll2/log.h"
 #include "core/files.h"
+#include "core/registry.h"
 
 #include <cerrno>
 #include <chrono>
@@ -25,15 +26,29 @@ namespace mbpoll {
     }
   }
 
-  Log::Log (std::ostream &err, const std::string &path, LogLevel level)
-    : m_stream (path.empty() ? err : m_file), m_level (level) {
+  Log::Log (std::ostream &err, const std::string &path, LogLevel level, size_t maxSize)
+    : m_path (path), m_maxSize (maxSize), m_stream (path.empty() ? err : m_file), m_level (level) {
     if (!path.empty()) {
       errno = 0;
       m_file.open (path, std::ios::app);
       if (!m_file) {
         throw std::runtime_error ("Cannot open the log file " + path + ": " + std::strerror (errno));
       }
+      if (m_maxSize != NoLimit) {
+        m_size = static_cast<size_t> (std::ifstream (path, std::ios::binary | std::ios::ate).tellg());
+      }
     }
+  }
+
+  // Copied and not renamed: Windows refuses to rename a file that mbpollctl is reading
+  void Log::startAgain() {
+    m_file.close();
+    {
+      const std::ifstream previous (m_path, std::ios::binary);
+      std::ofstream (Registry::oldLog (m_path), std::ios::binary) << previous.rdbuf();
+    }
+    m_file.open (m_path, std::ios::trunc);
+    m_size = 0;
   }
 
   void Log::write (LogLevel level, const std::string &text) {
@@ -44,7 +59,13 @@ namespace mbpoll {
       m_warnings->push_back (text);
     }
     else if (level <= m_level) {
-      m_stream << now() << " " << names[static_cast<int> (level)] << ": " << text << std::endl;
+      const std::string line = now() + " " + names[static_cast<int> (level)] + ": " + text;
+
+      if (m_maxSize != NoLimit && m_size > 0 && m_size + line.size() + 2 > m_maxSize) {
+        startAgain();
+      }
+      m_size += line.size() + 2; // the end of a line has two characters on Windows
+      m_stream << line << std::endl;
       m_stream.clear(); // after a full disk, the next messages are written
     }
   }

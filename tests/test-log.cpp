@@ -1,6 +1,7 @@
 // Copyright (c) 2027 Pascal JEAN and the contributors of mbpoll
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "check.h"
+#include "core/registry.h"
 #include "mbpoll2/log.h"
 
 #include <cstdio>
@@ -67,6 +68,36 @@ int main() {
     CHECK (std::regex_match (l[i], std::regex (date + "debug: frame")));
   }
   std::remove (path.c_str());
+
+  // A limited size: the previous part is in the other file, and nothing is lost
+  {
+    Log log (unused, path, LogLevel::Info, 2000);
+    for (int i = 0; i < 150; i++) {
+      log.write (LogLevel::Info, "message " + std::to_string (i));
+    }
+  }
+  {
+    std::ifstream old (Registry::oldLog (path)), file (path);
+    l = lines (old);
+    const auto end = lines (file);
+    CHECK (!l.empty() && !end.empty() && end.size() + l.size() < 150);
+    l.insert (l.end(), end.begin(), end.end());
+    for (size_t i = 0; i < l.size(); i++) {
+      CHECK (l[i].substr (l[i].find ("message")) == "message " + std::to_string (150 - l.size() + i));
+    }
+  }
+  const auto size = [] (const std::string &name) {
+    return static_cast<int> (std::ifstream (name, std::ios::binary | std::ios::ate).tellg());
+  };
+  CHECK (size (path) <= 2000 && size (Registry::oldLog (path)) <= 2000);
+  { // what is already in the file counts
+    std::ofstream (path) << std::string (1990, 'x') << "\n";
+    Log log (unused, path, LogLevel::Info, 2000);
+    log.write (LogLevel::Info, "new");
+  }
+  CHECK (size (path) < 100 && size (Registry::oldLog (path)) >= 1991);
+  std::remove (path.c_str());
+  std::remove (Registry::oldLog (path).c_str());
 
   std::string error;
   try {

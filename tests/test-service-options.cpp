@@ -31,7 +31,7 @@ static bool refuses (const std::vector<const char *> &arguments, const std::stri
 int main() {
   ServiceSettings s = parse ({"-S", "a.json", "-f"});
   CHECK (!s.isRouter && s.file == "a.json" && s.key.empty() && s.logFile.empty());
-  CHECK (s.logLevel == LogLevel::Info);
+  CHECK (s.logLevel == LogLevel::Info && s.isForeground && !parse ({"-S", "a.json"}).isForeground);
   s = parse ({"-f", "-G", "b.json", "main", "--log-file", "x.log", "--log-level", "WARNING"});
   CHECK (s.isRouter && s.file == "b.json" && s.key == "main" && s.logFile == "x.log");
   CHECK (s.logLevel == LogLevel::Warning);
@@ -43,7 +43,6 @@ int main() {
   CHECK (refuses ({"-S", "a", "-G", "b", "-f"}, "together"));
   CHECK (refuses ({"-S", "a", "-S", "b", "-f"}, "once"));
   CHECK (refuses ({"-S", "a", "-f", "x", "y"}, "only one name"));
-  CHECK (refuses ({"-S", "a"}, "add -f"));
   CHECK (refuses ({"-S", "a", "-f", "--log-level", "all"}, "Illegal log level: all"));
   CHECK (refuses ({"-S", "a", "-fqv"}, "together"));
   CHECK (refuses ({"-S", "a", "-fq", "--log-level", "info"}, "together"));

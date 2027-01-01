@@ -19,11 +19,31 @@ namespace mbpoll {
 
   namespace {
 
-    // For the commands that do not depend on the slaves
-    constexpr std::chrono::seconds ShortTime (5);
+    // The link is closed at once, but the program may then wait for a busy disk to remove its files:
+    // 13 s were seen on an SD card, after a build
+    constexpr std::chrono::seconds EndTime (60);
 
     void pause() {
       std::this_thread::sleep_for (std::chrono::milliseconds (100));
+    }
+
+    std::streamoff fileSize (const std::string &path) {
+      return std::ifstream (path, std::ios::binary | std::ios::ate).tellg();
+    }
+
+    // From this position to the end. Returns the next position.
+    std::streamoff printFile (std::ostream &os, const std::string &path, std::streamoff position) {
+      std::ifstream file (path, std::ios::binary);
+      char data[4096];
+
+      file.seekg (position);
+      while (file.read (data, sizeof (data)), file.gcount() > 0) {
+        // On Windows, the lines of the file end with \r\n, and "os" adds the \r again
+        os.write (data, std::remove (data, data + file.gcount(), '\r') - data);
+        position += file.gcount();
+      }
+      os.flush();
+      return position;
     }
 
     std::string slaves (const json &status) {
@@ -165,10 +185,10 @@ namespace mbpoll {
   int StopCommand::execute (int number, const std::vector<std::string> &arguments) {
     refuseArguments (arguments);
     ControlClient (registry(), number).request ("stop");
-    const auto end = std::chrono::steady_clock::now() + ShortTime;
+    const auto end = std::chrono::steady_clock::now() + EndTime;
     while (registry().isRunning (number)) {
       if (std::chrono::steady_clock::now() > end) {
-        throw std::runtime_error ("number " + std::to_string (number) + ": it is not stopped yet");
+        throw std::runtime_error ("number " + std::to_string (number) + ": it was asked to stop, but its program has not ended yet");
       }
       pause();
     }
@@ -193,25 +213,25 @@ namespace mbpoll {
         throw std::runtime_error ("number " + std::to_string (number) + " writes its log on its standard error");
       }
     }
-    std::ifstream file (path, std::ios::binary);
-    if (!file) {
+    if (!std::ifstream (path)) {
       throw std::runtime_error ("there is no log for the number " + std::to_string (number));
+    }
+    if (path == registry().logPath (number)) {
+      printFile (out(), Registry::oldLog (path), 0);
     }
     for (std::streamoff position = 0;;) {
       const bool isLast = !m_follow->is_set() || !registry().isRunning (number);
-      char data[4096];
-      while (file.read (data, sizeof (data)), file.gcount() > 0) {
-        // On Windows, the lines of the file end with \r\n, and "out" adds the \r again
-        out().write (data, std::remove (data, data + file.gcount(), '\r') - data);
-        position += file.gcount();
+      const std::streamoff size = fileSize (path); // negative if it was removed
+
+      if (size >= 0 && size < position) { // it has started again: the rest is in the other file
+        printFile (out(), Registry::oldLog (path), position);
+        position = 0;
       }
-      out().flush();
+      position = printFile (out(), path, position);
       if (isLast) {
         return EXIT_SUCCESS;
       }
       pause();
-      file.clear();
-      file.seekg (position); // otherwise, macOS does not see what is added after the end
     }
   }
 }

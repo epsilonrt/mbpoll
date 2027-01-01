@@ -30,6 +30,7 @@ namespace mbpoll {
       if (lock->isTaken()) {
         std::remove (socketPath (n).c_str());
         std::remove (logPath (n).c_str());
+        std::remove (oldLog (logPath (n)).c_str());
         return Number (n, std::move (lock));
       }
     }

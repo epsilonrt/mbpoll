@@ -14,7 +14,7 @@ mbpoll2 \- Modbus master, server and router
 .BR \-S | \-G
 .I file.json
 .RI [ name ]
-.B \-f
+.RB [ \-f ]
 .RB [ \-\-log\-file
 .IR file ]
 .RB [ \-\-log\-level
@@ -195,12 +195,16 @@ only needed if the file describes several objects.
 Run the Modbus router described by this file.
 .TP
 .BR \-f ", " \-\-foreground
-Stay in the foreground, until Ctrl-C. This option is mandatory for now: the background mode is not
-available yet.
+Stay in the foreground, until Ctrl-C. Otherwise, the server runs in the background: see
+.BR "SERVERS AND ROUTERS" .
 .TP
 .BR \-\-log\-file " \fIfile\fR"
 Add the log at the end of this file, whose size is not limited. By default, the log goes to the
-standard error.
+standard error with
+.BR \-f .
+In the background, it goes to a file of 1 MB at most; the previous part is kept in another one.
+.B mbpollctl log
+displays both.
 .TP
 .BR \-\-log\-level " " error | warning | info | debug
 Messages to write (default: info). With
@@ -251,11 +255,32 @@ This is the same as
 .fi
 .RE
 .PP
+Without
+.BR \-f ,
+the command returns once the port is open. The standard output is the number of the server, and
+nothing else. If the start fails, the command displays the reason and its exit status is 1.
+.PP
+.RS
+.nf
+$ mbpoll2 \-S server.json
+1
+Running in the background. To stop it: mbpollctl stop 1
+.fi
+.RE
+.PP
 While it runs,
 .BR mbpollctl (1)
-reads and writes its registers, changes its configuration or stops it. The log gives its number.
+reads and writes its registers, changes its configuration or stops it. On Windows, the end of the
+session also stops it.
 .PP
-The server stops with Ctrl-C, or when the system asks for it (SIGTERM on Linux and macOS). If a
+To start it with the system on Linux, use
+.B \-f
+in a unit of systemd: an example is installed in
+.IR /usr/share/doc/mbpoll2/examples .
+.PP
+With
+.BR \-f ,
+the server stops with Ctrl-C, or when the system asks for it (SIGTERM on Linux and macOS). If a
 serial port is lost, for example an adapter that is unplugged, mbpoll2 stops with an error; with
 .BR "\(dqrecovery\-link\(dq: true" ,
 it opens the port again when it is back.
@@ -379,10 +404,10 @@ Read a register once, with a RS-485 driver whose direction is given by the line 
 mbpoll2 \-1 \-R7 /dev/ttyAMA2
 .RE
 .PP
-Run the router of a file, with its log in another one:
+Run the router of a file in the background, with its log in another one:
 .PP
 .RS
-mbpoll2 \-G router.json \-f \-\-log\-file router.log
+mbpoll2 \-G router.json \-\-log\-file router.log
 .RE
 .SH BUGS
 https://github.com/epsilonrt/mbpoll/issues

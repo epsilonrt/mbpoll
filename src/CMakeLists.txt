@@ -25,7 +25,7 @@ if(WIN32)
 endif()
 
 add_library(mbpoll2-app STATIC mbpoll2/batch.cpp mbpoll2/configuration.cpp
-  mbpoll2/control-server.cpp mbpoll2/log.cpp mbpoll2/master-options.cpp
+  mbpoll2/control-server.cpp mbpoll2/daemon.cpp mbpoll2/daemon-${system}.cpp mbpoll2/log.cpp mbpoll2/master-options.cpp
   mbpoll2/mbpoll2.cpp mbpoll2/poller.cpp mbpoll2/service.cpp
   mbpoll2/service-control.cpp mbpoll2/service-options.cpp mbpoll2/slave-access.cpp
   mbpoll2/stop-signal-${system}.cpp mbpoll2/text-output.cpp)

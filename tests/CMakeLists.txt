@@ -33,6 +33,12 @@ if(UNIX AND NOT MBPOLL_SYSTEM_MODBUSPP)
   endif()
 endif()
 
+# The real programs, in the background. execute_process() waits until nobody has the output of the
+# command any more: it would not end if the server kept it.
+add_test(NAME test-background COMMAND ${CMAKE_COMMAND} "-DMBPOLL2=$<TARGET_FILE:mbpoll2>"
+  "-DMBPOLLCTL=$<TARGET_FILE:mbpollctl>" "-DWORK_DIR=${CMAKE_CURRENT_BINARY_DIR}/background"
+  -P "${CMAKE_CURRENT_SOURCE_DIR}/test-background.cmake")
+
 if(UNIX)
   # Signals, sent to the program itself
   add_test(NAME test-stop-signal COMMAND sh "${CMAKE_CURRENT_SOURCE_DIR}/test-stop-signal.sh"
