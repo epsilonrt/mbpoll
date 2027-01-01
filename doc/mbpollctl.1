@@ -1,0 +1,186 @@
+.\" mbpollctl - control of the servers and routers of mbpoll2
+.\" Copyright (c) 2027 Pascal JEAN and the contributors of mbpoll
+.\" SPDX-License-Identifier: GPL-3.0-or-later
+.TH MBPOLLCTL 1 "January 2027" "mbpoll2" "User Commands"
+.SH NAME
+mbpollctl \- control the Modbus servers and routers of mbpoll2
+.SH SYNOPSIS
+.B mbpollctl list
+.br
+.B mbpollctl status
+.I number
+.br
+.B mbpollctl read
+.I number
+.RB [ \-a
+.IR slaves ]
+.RB [ \-t
+.IR type ]
+.RB [ \-r
+.IR references ]
+.RB [ \-c
+.IR count ]
+.RB [ \-B ]
+.RB [ \-0 ]
+.br
+.B mbpollctl write
+.I number
+.RB [ \-a
+.IR slave ]
+.RB [ \-t
+.IR type ]
+.RB [ \-r
+.IR reference ]
+.RB [ \-B ]
+.RB [ \-0 ]
+.RB [ \-\- ]
+.I values...
+.br
+.B mbpollctl config
+.I number
+.RB [ \-\-load
+.I file.json
+.RI [ name ]]
+.RB [ \-\-set
+.IR key = value ]...
+.RB [ \-\-save ]
+.br
+.B mbpollctl restart
+.I number
+.br
+.B mbpollctl stop
+.I number
+.br
+.B mbpollctl log
+.I number
+.RB [ \-f ]
+.SH DESCRIPTION
+.B mbpollctl
+controls the servers and routers started by
+.BR mbpoll2 (1)
+with the option
+.BR \-S " or " \-G ,
+while they run. It only sees those of the same user, on the same computer.
+.PP
+Each one has a
+.IR number ,
+from 1, which
+.B mbpollctl list
+displays.
+.SH COMMANDS
+.TP
+.B list
+One line for each running server or router: number, type, link, slaves and file.
+.TP
+.BI status " number"
+Its state: file, log, link, slaves, lost links, number of clients, requests and failed requests.
+.TP
+.BI read " number"
+Reads the values of a slave of the server. For a router, asks the slave itself. The output is that
+of mbpoll2.
+.TP
+.BI write " number values..."
+Writes values in a slave. In a server, the discrete inputs and the input registers can also be
+written: a Modbus master cannot do it. These values are lost when the server restarts: the JSON
+file gives the first ones.
+.TP
+.BI config " number"
+Displays the configuration in use. With
+.BR \-\-load " or " \-\-set ,
+changes it: it is checked, then the link is opened again. If this fails, the previous one comes
+back. If this one cannot be opened any more either, the server stops. Without
+.BR \-\-save ,
+the change is lost when the server restarts.
+.TP
+.BI restart " number"
+Reads the JSON file again, and opens the link again. The number does not change.
+.TP
+.BI stop " number"
+Stops the server, and waits for its end.
+.TP
+.BI log " number"
+Displays the log of the server, if it is in a file.
+.SH OPTIONS
+.SS read, write
+They have the same meaning as with
+.BR mbpoll2 (1).
+.TP
+.BR \-a ", " \-\-slave " \fIlist\fR"
+Slave address, 0 to 255 (default: 1). For reading, a list may be given: 32,33,36:40.
+.TP
+.BR \-r ", " \-\-reference " \fIlist\fR"
+Start reference (default: 1). For reading, a list may be given: 1,5,10:20.
+.TP
+.BR \-c ", " \-\-count " \fInumber\fR"
+Number of values to read (default: 1).
+.TP
+.BR \-t ", " \-\-type " \fItype\fR"
+Type of data, for example 0, 1, 3, 4:hex or 4:float (default: 4).
+.TP
+.BR \-B ", " \-\-big\-endian
+32 and 64-bit values: the first register has the most significant bits.
+.TP
+.BR \-0 ", " \-\-pdu
+The first reference is 0 instead of 1. The key
+.B pdu\-adressing
+of the JSON file has no effect here.
+.SS config
+.TP
+.BR \-l ", " \-\-load " \fIfile.json\fR"
+Use the configuration of this file. If it describes several objects, the name follows.
+.TP
+.BR \-s ", " \-\-set " \fIkey\fR=\fIvalue\fR"
+Change a value. A dot separates the levels, and a number is the place in a list, from 0. This
+option may be repeated.
+.TP
+.BR \-S ", " \-\-save
+Write the configuration in use in the JSON file of the server. Its keys are then sorted, and the
+previous file is kept with the extension .bak.
+.SS log
+.TP
+.BR \-f ", " \-\-follow
+Also display the new messages, until Ctrl-C or until the end of the server.
+.SS All the commands
+.TP
+.BR \-h ", " \-\-help
+Print the help, that of the command if there is one.
+.TP
+.BR \-V ", " \-\-version
+Print the version.
+.TP
+.BR \-w ", " \-\-warranty
+Print the warranty.
+.SH FILES
+For each number, a directory contains a lock, a socket and, later, a log. Only this user can use
+it:
+.IR ~/.local/state/mbpoll " or " $XDG_STATE_HOME/mbpoll " on Linux, "
+.IR "~/Library/Application Support/mbpoll" " on macOS, "
+.IR %LOCALAPPDATA%\(rsmbpoll " on Windows."
+.SH ENVIRONMENT
+.TP
+.B MBPOLL_STATE_DIR
+Replaces this directory, for mbpoll2 and for mbpollctl. It must be short: the path of a socket is
+limited to about 100 characters. For a server started by the system, give the same value to both.
+.SH EXIT STATUS
+.TP
+.B 0
+Success.
+.TP
+.B 1
+The command failed, or the command line is wrong.
+.SH EXAMPLES
+.nf
+mbpollctl read 1 \-a 10 \-t 4:float \-r 1 \-c 4
+mbpollctl write 1 \-a 10 \-t 3 \-r 1 \-\- 123 \-45
+mbpollctl config 1 \-\-load new.json
+mbpollctl config 1 \-\-set response\-timeout=1000 \-\-save
+mbpollctl log 1 \-f
+.fi
+.SH NOTES
+On Windows, version 1803 of Windows 10 or later is needed.
+.PP
+The messages between mbpollctl and mbpoll2 are described in
+.UR https://github.com/epsilonrt/mbpoll/blob/v2/doc/control\-protocol.md
+.UE .
+.SH SEE ALSO
+.BR mbpoll2 (1)

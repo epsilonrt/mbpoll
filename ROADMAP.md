@@ -66,13 +66,15 @@ mbpollctl list                              # running servers and routers
 mbpollctl status 1
 mbpollctl read 1 -a 10 -t 4:float -r 1 -c 4
 mbpollctl write 1 -a 10 -t 3 -r 1 -- 123    # also discrete inputs and input registers
-mbpollctl config 1 --load new.json          # check the file, then restart
-mbpollctl restart 1
+mbpollctl config 1                          # configuration in use
+mbpollctl config 1 --load new.json          # check the file, then use it
+mbpollctl config 1 --set response-timeout=1000 --save
+mbpollctl restart 1                         # read the file again
 mbpollctl stop 1
 mbpollctl log 1 -f
 ```
 
-`mbpollctl` only talks to the instances of the same user on the same computer. No network port is opened for it.
+`mbpollctl` only talks to the instances of the same user on the same computer. No network port is opened for it. The values written in a server, and a configuration that is not saved, are lost when it restarts: the JSON file decides. Other programs can use the same [messages](doc/control-protocol.md).
 
 ## Differences from mbpoll 1
 

@@ -19,9 +19,10 @@ modes=$(tar -tvzf "${pkg%.pkg}.tar.gz" | awk '$1 ~ /^d/ { print $1 }' | sort -u)
 # Nothing else: it must install next to mbpoll 1 and libmodbuspp
 found=$(cd "$tmp/pkg/Payload" && find . ! -type d | LC_ALL=C sort | xargs)
 doc=./usr/local/share/doc/mbpoll2
-expected="./usr/local/bin/mbpoll2 ./usr/local/bin/mbpollctl ./usr/local/share/bash-completion/completions/mbpoll2 $doc/COPYING $doc/COPYING.libmodbus"
+expected="./usr/local/bin/mbpoll2 ./usr/local/bin/mbpollctl ./usr/local/share/bash-completion/completions/mbpoll2 ./usr/local/share/bash-completion/completions/mbpollctl $doc/COPYING $doc/COPYING.libmodbus"
 expected+=" $doc/COPYING.libmodbuspp $doc/COPYING.nlohmann-json $doc/COPYING.popl"
-expected+=" ./usr/local/share/man/man1/mbpoll2.1 ./usr/local/share/zsh/site-functions/_mbpoll2"
+expected+=" ./usr/local/share/man/man1/mbpoll2.1 ./usr/local/share/man/man1/mbpollctl.1"
+expected+=" ./usr/local/share/zsh/site-functions/_mbpoll2 ./usr/local/share/zsh/site-functions/_mbpollctl"
 [ "$found" = "$expected" ] || fail "unexpected files: $found"
 
 for program in mbpoll2 mbpollctl; do

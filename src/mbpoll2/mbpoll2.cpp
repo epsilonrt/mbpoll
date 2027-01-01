@@ -2,11 +2,13 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "mbpoll2/mbpoll2.h"
 #include "mbpoll2/poller.h"
+#include "mbpoll2/service-control.h"
 #include "mbpoll2/service.h"
 #include "mbpoll2/stop-signal.h"
 #include "mbpoll2/text-output.h"
 
 #include <cstdlib>
+#include <memory>
 #include <utility>
 
 namespace mbpoll {
@@ -80,7 +82,23 @@ namespace mbpoll {
 
     catchTermination();
     try {
-      Service (settings, log, m_stopped).run();
+      Service service (settings, log, m_stopped);
+      std::unique_ptr<ServiceControl> control;
+
+      // Before the link: on a slow disk, this may take time, and the clients would wait
+      try {
+        control = std::make_unique<ServiceControl> (service);
+        log.write (LogLevel::Info, "number " + std::to_string (control->number()) + " for mbpollctl");
+      }
+      catch (const std::runtime_error &e) { // the Modbus clients do not need it
+        log.write (LogLevel::Warning, std::string ("mbpollctl cannot be used: ") + e.what());
+      }
+      service.open();
+      service.run ([&control] {
+        if (control) {
+          control->poll();
+        }
+      });
     }
     catch (const std::exception &e) {
       if (!settings.logFile.empty()) { // otherwise, it would be written twice at the same place

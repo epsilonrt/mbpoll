@@ -1,18 +1,37 @@
 # Every option of the help must be in the manual page and in the completions:
-#   cmake -DPROGRAM=mbpoll2 -DSOURCE_DIR=... -P test-documentation.cmake
+#   cmake -DPROGRAM=path -DNAME=mbpoll2 -DOPTIONS=25 -DSOURCE_DIR=... -P test-documentation.cmake
+# OPTIONS is the smallest number of options that the help must have
 execute_process(COMMAND "${PROGRAM}" -h OUTPUT_VARIABLE help RESULT_VARIABLE result)
+if(NAME STREQUAL "mbpollctl")
+  # Each command has its own help, and must also be described
+  string(REGEX MATCHALL "\n  [a-z]+  " commands "${help}")
+  string(REPLACE "\n" "" commands "${commands}")
+  string(REPLACE " " "" commands "${commands}")
+  foreach(command ${commands})
+    execute_process(COMMAND "${PROGRAM}" ${command} -h OUTPUT_VARIABLE text RESULT_VARIABLE one)
+    if(NOT one EQUAL 0)
+      message(SEND_ERROR "${command} -h: ${one}")
+    endif()
+    string(APPEND help "${text}")
+  endforeach()
+endif()
 string(REGEX MATCHALL "\n  -[^ ], --[-a-z]+" options "${help}")
 list(LENGTH options count)
-if(NOT result EQUAL 0 OR count LESS 25)
+if(NOT result EQUAL 0 OR count LESS OPTIONS)
   message(FATAL_ERROR "${count} options found in the help")
 endif()
 
 # Those without a short name
 string(REGEX MATCHALL "\n +--[-a-z]+" long_options "${help}")
 
-foreach(file doc/mbpoll2.1 contrib/mbpoll2.bash contrib/_mbpoll2)
+foreach(file doc/${NAME}.1 contrib/${NAME}.bash contrib/_${NAME})
   file(READ "${SOURCE_DIR}/${file}" text)
   string(REPLACE "\\-" "-" text "${text}")
+  foreach(command ${commands})
+    if(NOT text MATCHES "[^a-z]${command}[^a-z]")
+      message(SEND_ERROR "the command ${command} is missing in ${file}")
+    endif()
+  endforeach()
   foreach(option ${options})
     string(REGEX MATCH "(-[^ ]), (--.*)" _ "${option}")
     set(names "${CMAKE_MATCH_1}" "${CMAKE_MATCH_2}")

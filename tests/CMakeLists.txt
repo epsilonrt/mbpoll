@@ -5,11 +5,13 @@ target_link_libraries(test-program PRIVATE mbpoll2-app mbpollctl-app)
 add_test(NAME test-program COMMAND test-program)
 
 foreach(test test-number test-data-type test-batch test-log test-master-options test-poller
-    test-service-options test-service)
+    test-service-options test-service test-configuration test-control-server test-registry
+    test-mbpollctl)
   add_executable(${test} ${test}.cpp)
   target_link_libraries(${test} PRIVATE mbpoll2-app)
   add_test(NAME ${test} COMMAND ${test})
 endforeach()
+target_link_libraries(test-mbpollctl PRIVATE mbpollctl-app)
 # The simulated serial line of test-poller needs pseudo-terminals
 if(UNIX AND NOT MBPOLL_SYSTEM_MODBUSPP)
   target_compile_definitions(test-poller PRIVATE MBPOLL_TEST_RTU)
@@ -35,6 +37,8 @@ if(UNIX)
   # Signals, sent to the program itself
   add_test(NAME test-stop-signal COMMAND sh "${CMAKE_CURRENT_SOURCE_DIR}/test-stop-signal.sh"
     $<TARGET_FILE:mbpoll2> "${CMAKE_CURRENT_BINARY_DIR}/stop-signal")
+  add_test(NAME test-instances COMMAND sh "${CMAKE_CURRENT_SOURCE_DIR}/test-instances.sh"
+    $<TARGET_FILE:mbpoll2> $<TARGET_FILE:mbpollctl> "${CMAKE_CURRENT_BINARY_DIR}/instances")
 endif()
 
 # The Modbus library included in the programs works: a master and a server in the same program
@@ -53,7 +57,11 @@ endforeach()
 
 # The options are described everywhere
 add_test(NAME test-documentation COMMAND ${CMAKE_COMMAND} "-DPROGRAM=$<TARGET_FILE:mbpoll2>"
-  "-DSOURCE_DIR=${PROJECT_SOURCE_DIR}" -P "${CMAKE_CURRENT_SOURCE_DIR}/test-documentation.cmake")
+  -DNAME=mbpoll2 -DOPTIONS=25 "-DSOURCE_DIR=${PROJECT_SOURCE_DIR}"
+  -P "${CMAKE_CURRENT_SOURCE_DIR}/test-documentation.cmake")
+add_test(NAME test-documentation-ctl COMMAND ${CMAKE_COMMAND} "-DPROGRAM=$<TARGET_FILE:mbpollctl>"
+  -DNAME=mbpollctl -DOPTIONS=15 "-DSOURCE_DIR=${PROJECT_SOURCE_DIR}"
+  -P "${CMAKE_CURRENT_SOURCE_DIR}/test-documentation.cmake")
 
 # The version found from the tags
 add_test(NAME test-version COMMAND ${CMAKE_COMMAND}
@@ -62,3 +70,9 @@ add_test(NAME test-version COMMAND ${CMAKE_COMMAND}
 
 get_property(tests DIRECTORY PROPERTY TESTS)
 set_tests_properties(${tests} PROPERTIES TIMEOUT 60)
+# Not the directory of the user, and one for each test: they may run at the same time. The path of
+# a socket must be short, so it is relative.
+foreach(test ${tests})
+  file(REMOVE_RECURSE "${CMAKE_CURRENT_BINARY_DIR}/state/${test}")
+  set_tests_properties(${test} PROPERTIES ENVIRONMENT "MBPOLL_STATE_DIR=state/${test}")
+endforeach()

@@ -251,6 +251,10 @@ This is the same as
 .fi
 .RE
 .PP
+While it runs,
+.BR mbpollctl (1)
+reads and writes its registers, changes its configuration or stops it. The log gives its number.
+.PP
 The server stops with Ctrl-C, or when the system asks for it (SIGTERM on Linux and macOS). If a
 serial port is lost, for example an adapter that is unplugged, mbpoll2 stops with an error; with
 .BR "\(dqrecovery\-link\(dq: true" ,
@@ -383,6 +387,7 @@ mbpoll2 \-G router.json \-f \-\-log\-file router.log
 .SH BUGS
 https://github.com/epsilonrt/mbpoll/issues
 .SH SEE ALSO
+.BR mbpollctl (1),
 .BR mbpoll (1),
 .BR gpiodetect (1),
 .BR gpioinfo (1)

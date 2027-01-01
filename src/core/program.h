@@ -23,7 +23,7 @@ namespace mbpoll {
       Program &operator= (const Program &) = delete;
 
       // Returns the exit code of the process
-      int run (int argc, const char *const argv[]);
+      virtual int run (int argc, const char *const argv[]);
 
     protected:
       // Adds the options of the program to the common ones

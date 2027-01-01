@@ -4,7 +4,7 @@ Instructions for Claude Code, shared by all the developers. Put your personal on
 
 Modbus command line utility (RTU and TCP) for Linux, macOS and Windows: master, server and router, plus `mbpollctl` to control the running servers and routers. Read `ROADMAP.md` before any design choice: it gives the content, the syntax and the accepted differences from mbpoll 1.
 
-**State:** `mbpoll2` reads and writes as a master, with the options of mbpoll 1, and runs a server or a router in the foreground (`-S`, `-G` with `-f`). The background mode and `mbpollctl` are not written yet.
+**State:** `mbpoll2` reads and writes as a master, with the options of mbpoll 1, and runs a server or a router in the foreground (`-S`, `-G` with `-f`). `mbpollctl` controls them. The background mode is not written yet.
 
 ## Build and test
 
@@ -30,6 +30,7 @@ cmake -S . -B build && cmake --build build --parallel && ctest --test-dir build 
 - The same code for the three systems: isolate what depends on the system, and keep it small. MSVC, MinGW, GCC and Clang must all build it.
 - Nothing specific to a board: the GPIO lines have the numbers of the kernel (`/dev/gpiochipN`), and the manual page explains how to find them.
 - The program must not need root privileges, nor be installed setuid.
+- `doc/control-protocol.md` describes the messages between `mbpoll2` and `mbpollctl`: update it with them.
 - Small classes with one role each, not one large file: read `doc/architecture.md` before adding a class, and update it.
 - C++17, 2-space indentation, comments and messages in English.
 - Each fix comes with a test that fails without it.

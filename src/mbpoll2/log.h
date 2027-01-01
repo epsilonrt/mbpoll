@@ -6,6 +6,7 @@
 #include <iosfwd>
 #include <mutex>
 #include <string>
+#include <vector>
 
 namespace mbpoll {
 
@@ -22,10 +23,14 @@ namespace mbpoll {
       // Does nothing if the level of the log does not include this one
       void write (LogLevel level, const std::string &text);
 
+      // Until the next call, the warnings are added to this list instead of the log
+      void divertWarnings (std::vector<std::string> *list);
+
     private:
       std::mutex m_mutex;
       std::ofstream m_file;
       std::ostream &m_stream;
       const LogLevel m_level;
+      std::vector<std::string> *m_warnings = nullptr;
   };
 }

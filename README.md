@@ -20,7 +20,7 @@ mbpoll 2 is a command line utility to communicate with Modbus devices (RTU or TC
 | 64-bit values: `int64`, `uint64`, `double` | done |
 | Number of polls: `-N` | done |
 | Modbus servers and routers described by JSON files | in the foreground, on the `v2-dev` branch |
-| `mbpollctl`, to control them while they run | planned |
+| `mbpollctl`, to control them while they run | on the `v2-dev` branch |
 | Output in JSON or CSV, RTU over TCP, any function code | planned |
 
 The [roadmap](ROADMAP.md) gives the content, the dates and the differences from mbpoll 1. The first stable release is planned for 1 July 2027. It will install next to mbpoll 1, under the name `mbpoll2`.

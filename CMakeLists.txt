@@ -50,9 +50,12 @@ add_subdirectory(3rdparty/popl EXCLUDE_FROM_ALL)
 if(MBPOLL_SYSTEM_MODBUSPP)
   find_package(modbuspp CONFIG REQUIRED)
   set(MBPOLL_MODBUSPP modbuspp::modbuspp)
+  find_package(nlohmann_json 3.7 REQUIRED)
+  get_target_property(MBPOLL_JSON_INCLUDE_DIR nlohmann_json::nlohmann_json INTERFACE_INCLUDE_DIRECTORIES)
 else()
   add_subdirectory(3rdparty/libmodbuspp EXCLUDE_FROM_ALL)
   set(MBPOLL_MODBUSPP modbuspp::modbuspp-static)
+  set(MBPOLL_JSON_INCLUDE_DIR "${PROJECT_SOURCE_DIR}/3rdparty/libmodbuspp/3rdparty/json/include")
 endif()
 
 # No warning from its headers
@@ -79,10 +82,12 @@ endif()
 install(TARGETS mbpoll2 mbpollctl RUNTIME DESTINATION "${CMAKE_INSTALL_BINDIR}")
 
 if(NOT WIN32)
-  install(FILES doc/mbpoll2.1 DESTINATION "${CMAKE_INSTALL_MANDIR}/man1")
-  install(FILES contrib/mbpoll2.bash
-    DESTINATION "${CMAKE_INSTALL_DATADIR}/bash-completion/completions" RENAME mbpoll2)
-  install(FILES contrib/_mbpoll2 DESTINATION "${CMAKE_INSTALL_DATADIR}/zsh/site-functions")
+  install(FILES doc/mbpoll2.1 doc/mbpollctl.1 DESTINATION "${CMAKE_INSTALL_MANDIR}/man1")
+  foreach(program mbpoll2 mbpollctl)
+    install(FILES contrib/${program}.bash
+      DESTINATION "${CMAKE_INSTALL_DATADIR}/bash-completion/completions" RENAME ${program})
+    install(FILES contrib/_${program} DESTINATION "${CMAKE_INSTALL_DATADIR}/zsh/site-functions")
+  endforeach()
 endif()
 
 # The licenses of the libraries included in the programs must come with them
