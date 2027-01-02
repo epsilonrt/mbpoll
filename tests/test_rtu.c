@@ -218,7 +218,7 @@ int main (int argc, char ** argv) {
   CHECK (status == 0 && strstr (out, "[1]: \t65602536\n[3]: \t65733610\n"));
   run ("-a1 -t4:int -B -r1 -c2 -1 PORT");
   CHECK (status == 0 && strstr (out, "[1]: \t65537001\n[3]: \t65668075\n"));
-  run ("-a1 -t4:int -r5 PORT 305419896 -- -2");
+  run ("-a1 -t4:int -r5 PORT -- 305419896 -2");
   CHECK (status == 0 && memcmp (request + 7, "\x56\x78\x12\x34\xFF\xFE\xFF\xFF", 8) == 0);
   run ("-a1 -t4:int -B -r5 PORT 305419896");
   CHECK (status == 0 && memcmp (request + 7, "\x12\x34\x56\x78", 4) == 0);
