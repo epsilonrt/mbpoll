@@ -212,6 +212,21 @@ int main (int argc, char ** argv) {
   run ("-a1 -t4:float -r201 -1 PORT");
   CHECK (status == 0 && strstr (out, "[201]: \t1269349\n"));
 
+  /* 32-bit values: the order of the words does not depend on the host. The
+     registers 1 to 4 hold 0x03E8, 0x03E9, 0x03EA and 0x03EB */
+  run ("-a1 -t4:int -r1 -c2 -1 PORT");
+  CHECK (status == 0 && strstr (out, "[1]: \t65602536\n[3]: \t65733610\n"));
+  run ("-a1 -t4:int -B -r1 -c2 -1 PORT");
+  CHECK (status == 0 && strstr (out, "[1]: \t65537001\n[3]: \t65668075\n"));
+  run ("-a1 -t4:int -r5 PORT 305419896 -- -2");
+  CHECK (status == 0 && memcmp (request + 7, "\x56\x78\x12\x34\xFF\xFE\xFF\xFF", 8) == 0);
+  run ("-a1 -t4:int -B -r5 PORT 305419896");
+  CHECK (status == 0 && memcmp (request + 7, "\x12\x34\x56\x78", 4) == 0);
+  run ("-a1 -t4:float -r5 PORT 1269349");
+  CHECK (status == 0 && memcmp (request + 7, "\xF3\x28\x49\x9A", 4) == 0);
+  run ("-a1 -t4:float -B -r5 PORT 1269349");
+  CHECK (status == 0 && memcmp (request + 7, "\x49\x9A\xF3\x28", 4) == 0);
+
   /* Mistakes: a message, and nothing sent */
   run ("-a1 -t4int -1 PORT");
   CHECK (status == 1 && requests == 0 && strstr (out, "Illegal function: 4int"));

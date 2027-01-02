@@ -184,39 +184,40 @@ vPrintIntList (int * iList, int iLen) {
 }
 
 // -----------------------------------------------------------------------------
-int32_t lSwapLong(int32_t l, bool bIsBigEndian) {
-    if (!bIsBigEndian) {
-        return l;
-    }
-    int32_t ret;
-    uint16_t tmp[2];
-    uint16_t swapped[2];
+int32_t
+lGetLong (const uint16_t * pusRegs, bool bIsBigEndian) {
+  const uint32_t ulHigh = pusRegs[bIsBigEndian ? 0 : 1];
+  const uint32_t ulLow = pusRegs[bIsBigEndian ? 1 : 0];
 
-    memcpy(tmp, &l, sizeof(l));
-
-    swapped[0] = tmp[1];
-    swapped[1] = tmp[0];
-
-    memcpy(&ret, swapped, sizeof(ret));
-    return ret;
+  return (int32_t) ( (ulHigh << 16) | ulLow);
 }
 
 // -----------------------------------------------------------------------------
-float fSwapFloat(float f, bool bIsBigEndian) {
-    if (!bIsBigEndian) {
-        return f;
-    }
-    float ret;
-    uint16_t tmp[2];
-    uint16_t swapped[2];
+void
+vSetLong (uint16_t * pusRegs, int32_t l, bool bIsBigEndian) {
+  const uint32_t ul = (uint32_t) l;
 
-    memcpy(tmp, &f, sizeof(f));
+  pusRegs[bIsBigEndian ? 0 : 1] = (uint16_t) (ul >> 16);
+  pusRegs[bIsBigEndian ? 1 : 0] = (uint16_t) (ul & 0xFFFF);
+}
 
-    swapped[0] = tmp[1];
-    swapped[1] = tmp[0];
+// -----------------------------------------------------------------------------
+float
+fGetFloat (const uint16_t * pusRegs, bool bIsBigEndian) {
+  const int32_t l = lGetLong (pusRegs, bIsBigEndian);
+  float f;
 
-    memcpy(&ret, swapped, sizeof(ret));
-    return ret;
+  memcpy (&f, &l, sizeof (f));
+  return f;
+}
+
+// -----------------------------------------------------------------------------
+void
+vSetFloat (uint16_t * pusRegs, float f, bool bIsBigEndian) {
+  int32_t l;
+
+  memcpy (&l, &f, sizeof (l));
+  vSetLong (pusRegs, l, bIsBigEndian);
 }
 
 // -----------------------------------------------------------------------------

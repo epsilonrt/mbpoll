@@ -91,8 +91,8 @@
  */
 #define DUINT8(p,i) ((uint8_t *)(p))[i]
 #define DUINT16(p,i) ((uint16_t *)(p))[i]
-#define DINT32(p,i) ((int32_t *)(p))[i]
-#define DFLOAT(p,i) ((float *)(p))[i]
+/* The two registers of the 32-bit value i, see lGetLong() */
+#define PREGS32(p,i) (&DUINT16(p, 2 * (i)))
 
 /* constants ================================================================ */
 static const char * sModeList[] = {
@@ -825,12 +825,12 @@ vPrintReadValues (int iAddr, int iCount, xMbPollContext * ctx) {
         break;
 
       case eFormatInt:
-        printf ("%d", lSwapLong (DINT32 (ctx->pvData, i), ctx->bIsBigEndian));
+        printf ("%d", lGetLong (PREGS32 (ctx->pvData, i), ctx->bIsBigEndian));
         iAddr += 2;
         break;
 
       case eFormatFloat:
-        printf ("%s", sFloatToStr (fSwapFloat (DFLOAT (ctx->pvData, i), ctx->bIsBigEndian),
+        printf ("%s", sFloatToStr (fGetFloat (PREGS32 (ctx->pvData, i), ctx->bIsBigEndian),
                                    sFloat, sizeof (sFloat)));
         iAddr += 2;
         break;
@@ -1867,15 +1867,15 @@ parse_args (int argc, char **argv) {
 
           case eFuncHoldingReg:
             if (ctx.eFormat == eFormatInt) {
-              DINT32 (ctx.pvData, i) = lSwapLong (iGetInt (sDataStr, argv[arg], 10), ctx.bIsBigEndian);
-              PDEBUG ("Int[%d]=%"PRId32"\n", i, lSwapLong (DINT32 (ctx.pvData, i), ctx.bIsBigEndian));
+              vSetLong (PREGS32 (ctx.pvData, i), iGetInt (sDataStr, argv[arg], 10), ctx.bIsBigEndian);
+              PDEBUG ("Int[%d]=%"PRId32"\n", i, lGetLong (PREGS32 (ctx.pvData, i), ctx.bIsBigEndian));
             }
             else if (ctx.eFormat == eFormatFloat) {
               dValue = dGetDouble (sDataStr, argv[arg]);
               PDEBUG ("%g,%g\n", FLT_MIN, FLT_MAX);
               vCheckDoubleRange (sDataStr, dValue, -FLT_MAX, FLT_MAX);
-              DFLOAT (ctx.pvData, i) = fSwapFloat ( (float) dValue, ctx.bIsBigEndian);
-              PDEBUG ("Float[%d]=%g\n", i, fSwapFloat (DFLOAT (ctx.pvData, i), ctx.bIsBigEndian));
+              vSetFloat (PREGS32 (ctx.pvData, i), (float) dValue, ctx.bIsBigEndian);
+              PDEBUG ("Float[%d]=%g\n", i, fGetFloat (PREGS32 (ctx.pvData, i), ctx.bIsBigEndian));
             }
             else if (ctx.eFormat == eFormatString) {
                 vSyntaxErrorExit ("You can use string format only for output");
