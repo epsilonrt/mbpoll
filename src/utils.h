@@ -22,22 +22,29 @@ void vPrintIntList (int * iList, int iLen);
 #include <stdint.h>
 
 /**
- * @brief Swaps the two 16-bit words of a 32-bit integer if big endian flag is set.
+ * @brief Reads a 32-bit integer in two registers, whatever the byte order of the host.
  *
- * @param l The 32-bit integer to process.
- * @param bIsBigEndian If true, the two 16-bit halves are swapped.
- * @return The processed 32-bit integer.
+ * @param pusRegs The two registers, in the order of their addresses.
+ * @param bIsBigEndian If true, the first register holds the most significant word,
+ *                     otherwise the least significant one.
+ * @return The 32-bit integer.
  */
-int32_t lSwapLong(int32_t l, bool bIsBigEndian);
+int32_t lGetLong (const uint16_t * pusRegs, bool bIsBigEndian);
 
 /**
- * @brief Swaps the two 16-bit words of a 32-bit float if big endian flag is set.
- *
- * @param f The float to process.
- * @param bIsBigEndian If true, the two 16-bit halves are swapped.
- * @return The processed float.
+ * @brief Writes a 32-bit integer in two registers, see lGetLong().
  */
-float fSwapFloat(float f, bool bIsBigEndian);
+void vSetLong (uint16_t * pusRegs, int32_t l, bool bIsBigEndian);
+
+/**
+ * @brief Reads a 32-bit float in two registers, see lGetLong().
+ */
+float fGetFloat (const uint16_t * pusRegs, bool bIsBigEndian);
+
+/**
+ * @brief Writes a 32-bit float in two registers, see lGetLong().
+ */
+void vSetFloat (uint16_t * pusRegs, float f, bool bIsBigEndian);
 
 /**
  * @brief Writes a float with all its significant digits, and no useless one.
